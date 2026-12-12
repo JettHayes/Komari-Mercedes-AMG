@@ -14,7 +14,7 @@
   ·
   <a href="https://github.com/JettHayes/Komari-Mercedes-AMG/releases/latest">📦 下载主题安装包</a>
   ·
-  <a href="LICENSE">📜 CC BY-NC 4.0 许可协议</a>
+  <a href="LICENSE">📜 CC BY-NC-SA 4.0 许可协议</a>
 </p>
 
 ---
@@ -135,11 +135,15 @@ npm run build
 
 ---
 
-## 📜 许可协议（License）
+制作分发包时，请同时保留 `LICENSE`、`LICENSE-MIT`、适用的第三方版权及许可声明，以及随包分发的字体许可证。
 
-本项目采用 **[CC BY-NC 4.0 (知识共享-署名-非商业性使用 4.0 国际许可协议)](LICENSE)** 发布：
+## 📜 许可协议与致谢
 
-- ✅ **您可以自由**：阅读源码、Fork 项目、个人搭建使用或用于非商业性研究学习。
-- ❌ **严禁以下行为**：禁止任何人或组织将本项目用于商业牟利、打包转售或集成进商业付费产品。
+[Jett Hayes](https://github.com/JettHayes) © 2026。作者有权授权的原创新增与修改部分采用 **[CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享）](LICENSE)**。允许非商业使用、修改与分享，但须遵守署名条件；公开分享衍生作品时须采用相同或兼容的许可证。上述贡献的商业使用须另行取得授权。此前已合法授予的许可不受影响。
 
-> Copyright (c) 2026 **Jett Hayes** ([GitHub @JettHayes](https://github.com/JettHayes/Komari-Mercedes-AMG))
+本主题基于 [Komari 官方前端](https://github.com/komari-monitor/komari-web) 开发，感谢 [Komari](https://github.com/komari-monitor/komari) 项目。上游 MIT 授权代码保留原许可证及版权声明，详见 [LICENSE-MIT](LICENSE-MIT)。
+
+- 字体：[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) 与 [Titillium Web](https://github.com/google/fonts/tree/main/ofl/titilliumweb) 采用 SIL OFL 1.1，详见各自的 [JetBrains Mono 许可](public/fonts/JetBrainsMono-OFL.txt) 和 [Titillium Web 许可](public/fonts/TitilliumWeb-OFL.txt)。
+- 第三方代码、国旗、操作系统及厂商标志等素材遵循其原有许可，权利归各自权利人所有。继承素材的直接来源为 Komari 官方前端，但本仓库许可证不改变其各自的授权条件。
+- Mercedes-Benz、Mercedes-AMG、PETRONAS 等名称、商标及相关第三方图像不纳入本项目 CC 授权。`public/assets/Mercedes-AMG.jpg` 与 `public/assets/Mercedes-Benz.png` 的原始再分发授权尚未核实。本项目为非官方爱好者主题，与相关品牌不存在官方合作、赞助或背书关系。
+

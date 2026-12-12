@@ -14,7 +14,7 @@
   ·
   <a href="https://github.com/JettHayes/Komari-Mercedes-AMG/releases/latest">📦 Download Theme Package</a>
   ·
-  <a href="LICENSE">📜 CC BY-NC 4.0 License</a>
+  <a href="LICENSE">📜 CC BY-NC-SA 4.0 License</a>
 </p>
 
 ---
@@ -109,7 +109,7 @@ Open `http://localhost:3000` in your browser.
 # Compile static theme export
 npm run build
 ```
-The static build lands in `dist/`. Archive the contents together with `komari-theme.json` and `preview.png` to create your own distribution package.
+The static build lands in `dist/`. Archive the contents together with `komari-theme.json`, `preview.png`, `LICENSE`, `LICENSE-MIT`, and the applicable third-party license and copyright notices to create your own distribution package. Include the font licenses alongside any bundled fonts.
 
 ---
 
@@ -135,11 +135,13 @@ Administrators can set server defaults via `komari-theme.json` while visitors ca
 
 ---
 
-## 📜 License
+## 📜 License & Acknowledgments
 
-This project is licensed under the **[CC BY-NC 4.0 (Creative Commons Attribution-NonCommercial 4.0 International)](LICENSE)**:
+Original additions and modifications by [Jett Hayes](https://github.com/JettHayes) © 2026 are licensed under **[CC BY-NC-SA 4.0](LICENSE)** to the extent the author has rights to license them. Noncommercial use, modification and sharing are permitted subject to attribution; shared adaptations must use the same or a compatible license. Commercial use of these contributions requires separate permission. Previously granted licenses remain valid.
 
-- ✅ **You are free to**: Read the source, fork, modify, and run it for personal, non-commercial use.
-- ❌ **Prohibited**: Commercial redistribution, selling pre-built packages, or incorporating the theme into paid products.
+This theme builds upon [Komari Web UI](https://github.com/komari-monitor/komari-web), part of [Komari](https://github.com/komari-monitor/komari). Upstream MIT-licensed code retains its original license and copyright; see [LICENSE-MIT](LICENSE-MIT).
 
-> Copyright (c) 2026 **Jett Hayes** ([GitHub @JettHayes](https://github.com/JettHayes/Komari-Mercedes-AMG))
+- Fonts: [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) and [Titillium Web](https://github.com/google/fonts/tree/main/ofl/titilliumweb) are distributed under SIL OFL 1.1; see [JetBrains Mono license](public/fonts/JetBrainsMono-OFL.txt) and [Titillium Web license](public/fonts/TitilliumWeb-OFL.txt).
+- Third-party code, country flags, operating-system and vendor logos, and other third-party assets retain their respective rights and licenses. Inherited assets are credited to Komari Web UI as their immediate source; their individual rights are not changed by this repository license.
+- Mercedes-Benz, Mercedes-AMG and PETRONAS names, marks and imagery are not licensed under the project CC license. The original redistribution permissions for `public/assets/Mercedes-AMG.jpg` and `public/assets/Mercedes-Benz.png` have not been verified. This unofficial fan-made theme is not affiliated with, sponsored by or endorsed by the respective brands.
+
