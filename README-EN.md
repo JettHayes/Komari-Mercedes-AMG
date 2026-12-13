@@ -26,7 +26,7 @@
 - **Dual Spatial Glass Aesthetics**:
   - **Dark Mode**: Raycast-inspired deep charcoal frosted glass (`#111113` / `#1C1C22` / `#2E2E38`) paired with luminous teal optics (`#27F4D2` / `#00A19B`) and 1px top rim highlights.
   - **Light Mode**: Apple Spatial Gallery canvas (`#F5F5F7`) with translucent white frosted Bento cards and diffused shadows — supporting `dark / light / system` OS preference and circular View Transition reveals.
-- **WebGL2 Liquid Glass Controls**: Integrates [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) for buttons, segmented tabs, search inputs, dropdowns, popovers, dialogs, switches, and toasts refracting over a real-DOM optical caustic backdrop.
+- **WebGL2 Liquid Glass Controls**: Features liquid-glass buttons, segmented tabs, search inputs, dropdowns, popovers, dialogs, switches, and toasts refracting over a real-DOM optical caustic backdrop.
 - **Native Desktop / Tablet / Mobile Architecture**:
   - Desktop 12-column asymmetric Bento deck (3D globe + paired 2×2 Cluster Overview with a tall vertical traffic bar + 2×2 status widgets);
   - Tablet portrait reflow (top KPI → centered globe → 2×2 widgets);
