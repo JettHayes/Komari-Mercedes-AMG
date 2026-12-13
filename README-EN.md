@@ -72,8 +72,6 @@ Configure site-wide defaults in Komari Admin → **Settings** → **Theme Settin
 
 ## 🚀 Installation & Deployment
 
-### Method A: Upload Theme Package (Recommended)
-
 1. Download the latest `komari-aperture-theme.zip` from the [Releases page](https://github.com/JettHayes/komari-aperture/releases/latest).
 2. Open Komari Admin → **Settings** → **Themes**.
 3. Upload the `.zip` archive and activate **镜界 · Aperture**.
@@ -83,58 +81,21 @@ Configure site-wide defaults in Komari Admin → **Settings** → **Theme Settin
 
 ---
 
-### Method B: Local Development & Custom Packaging
-
-#### 1. Prerequisites
-- **Node.js** 22.0 or newer
-- `npm` or `pnpm`
-
-#### 2. Local Preview Against a Live Komari Backend
-```bash
-# 1. Install dependencies
-npm install
-
-# 2. Copy the env template and configure your Komari server URL
-cp .env.example .env.local
-# Edit .env.local and set KOMARI_UPSTREAM_TARGET=https://your-komari-domain.example.com
-
-# 3. Terminal 1: Start local origin-rewriting proxy (handles Komari CORS origin check)
-npm run dev:proxy
-
-# 4. Terminal 2: Start Next.js dev server
-npm run dev
-```
-Open `http://localhost:3000` in your browser for live data and HMR.
-
-#### 3. Production Build & Theme Archive
-```bash
-# Export static bundle and protect Komari HTML placeholders
-npm run build
-
-# Package Linux-friendly komari-aperture-theme.zip (Windows PowerShell)
-powershell -NoProfile -ExecutionPolicy Bypass -File ./script/pack-theme.ps1
-```
-
-When redistributing a built package, retain `LICENSE`, `LICENSE-MIT`, applicable third-party notices, and bundled font licenses (`script/pack-theme.ps1` includes them automatically).
-
----
-
 ## 🛠️ Technology Stack
 
 - **Framework**: Next.js 16.5 (App Router, Static HTML Export)
 - **Runtime & Language**: React 19.2 · TypeScript 5.9
-- **Styling & Liquid Glass**: Tailwind CSS v4.3 · [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass) (WebGL2) · Motion 12
+- **Styling & Liquid Glass**: Tailwind CSS v4.3 · WebGL2 Liquid Glass · Motion 12
 - **UI & Charts**: Radix UI · shadcn/ui · Recharts · D3-Geo · TopoJSON
 - **Transport**: JSON-RPC 2.0 (WebSocket with automatic HTTP fallback)
 
 ---
 
-## 📜 License & Acknowledgments
+## 📜 License
 
-[Jett Hayes](https://github.com/JettHayes) © 2026. Original additions and modifications that the author has the right to license are released under **[CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International)](LICENSE)**. Non-commercial use, modification, and sharing are permitted with attribution; adapted material shared publicly must use the same or a compatible license. Commercial use requires separate authorization; previously granted licenses remain unaffected.
+This project is licensed under **[CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International)](LICENSE)**:
 
-This theme is derived from [komari-web](https://github.com/komari-monitor/komari-web). Upstream MIT-licensed code retains its original copyright and license notice — see [LICENSE-MIT](LICENSE-MIT).
+- ✅ **Allowed**: Reading source code, non-commercial use, modification, and sharing with attribution (adapted material shared publicly must use the same or a compatible license).
+- ❌ **Prohibited**: Unauthorized commercial use, selling packages, or embedding into paid commercial products.
 
-- **Liquid Glass UI**: Uses components from [bilalgursen/liquid-glass](https://github.com/bilalgursen/liquid-glass) (MIT License) with original notices preserved.
-- **Fonts**: [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) and [Titillium Web](https://github.com/google/fonts/tree/main/ofl/titilliumweb) are licensed under SIL OFL 1.1 — see [JetBrainsMono-OFL.txt](public/fonts/JetBrainsMono-OFL.txt) and [TitilliumWeb-OFL.txt](public/fonts/TitilliumWeb-OFL.txt).
-- **Third-Party Assets**: Country flags, OS icons, and vendor logos inherited from Komari Web UI remain subject to their respective rights holders and licenses.
+> Copyright © 2026 **Jett Hayes** ([GitHub @JettHayes](https://github.com/JettHayes/komari-aperture))

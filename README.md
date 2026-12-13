@@ -72,8 +72,6 @@
 
 ## 🚀 安装与部署
 
-### 方式 A：直接上传主题包（推荐）
-
 1. 前往 [Releases 页面](https://github.com/JettHayes/komari-aperture/releases/latest) 下载最新的 `komari-aperture-theme.zip`。
 2. 登录 Komari 管理后台，进入 **「设置」→「主题」**。
 3. 上传该 `.zip` 文件并启用 **镜界 · Aperture**。
@@ -83,58 +81,21 @@
 
 ---
 
-### 方式 B：本地开发与自定义打包
-
-#### 1. 环境要求
-- **Node.js** 22.0 及以上
-- `npm` 或 `pnpm`
-
-#### 2. 连接真实 Komari 后端本地调试
-```bash
-# 1. 安装依赖
-npm install
-
-# 2. 复制环境变量模板并填入你的 Komari 地址
-cp .env.example .env.local
-# 修改 .env.local 中的 KOMARI_UPSTREAM_TARGET=https://你的Komari域名
-
-# 3. 终端 1：启动本地 Origin 重写代理（自动兼容 Komari 的 CORS Origin 校验）
-npm run dev:proxy
-
-# 4. 终端 2：启动 Next.js 本地开发服务
-npm run dev
-```
-访问 `http://localhost:3000` 即可实时预览真实节点数据与热更新效果。
-
-#### 3. 生产构建与打包主题 zip
-```bash
-# 静态导出并执行 Komari 占位符保护
-npm run build
-
-# Windows PowerShell 一键生成 komari-aperture-theme.zip（Linux 正斜杠路径）
-powershell -NoProfile -ExecutionPolicy Bypass -File ./script/pack-theme.ps1
-```
-
-制作分发包时，请同时保留 `LICENSE`、`LICENSE-MIT`、适用的第三方版权及许可声明，以及随包分发的字体许可证（`script/pack-theme.ps1` 已自动随包打包）。
-
----
-
 ## 🛠️ 技术栈
 
 - **框架核心**：Next.js 16.5（App Router + Static HTML Export）
 - **语言与运行时**：React 19.2 · TypeScript 5.9
-- **样式与液态玻璃**：Tailwind CSS v4.3 · [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass)（WebGL2）· Motion 12
+- **样式与液态玻璃**：Tailwind CSS v4.3 · WebGL2 液态玻璃 · Motion 12
 - **组件与可视化**：Radix UI · shadcn/ui · Recharts · D3-Geo · TopoJSON
 - **通讯层**：JSON-RPC 2.0（WebSocket / HTTP 双模自动回退）
 
 ---
 
-## 📜 许可协议与致谢
+## 📜 许可协议
 
-[Jett Hayes](https://github.com/JettHayes) © 2026。作者有权授权的原创新增与修改部分采用 **[CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享）](LICENSE)**。允许非商业使用、修改与分享，但须遵守署名条件；公开分享衍生作品时须采用相同或兼容的许可证。上述贡献的商业使用须另行取得授权；此前已合法授予的许可不受影响。
+本项目采用 **[CC BY-NC-SA 4.0（署名-非商业性使用-相同方式共享）](LICENSE)** 许可协议：
 
-本主题基于 [Komari 官方前端](https://github.com/komari-monitor/komari-web) 开发，感谢 [Komari](https://github.com/komari-monitor/komari) 项目。上游 MIT 授权代码保留原许可证及版权声明，详见 [LICENSE-MIT](LICENSE-MIT)。
+- ✅ **允许**：阅读源码、非商业使用、修改与分享（须保留署名，公开分享衍生作品时须采用相同或兼容协议）。
+- ❌ **禁止**：未经作者授权的商业使用、打包转售或集成进商业付费产品。
 
-- **液态玻璃控件**：基于 [Liquid Glass UI](https://github.com/bilalgursen/liquid-glass)（MIT License），原样保留其源码与版权头。
-- **字体**：[JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) 与 [Titillium Web](https://github.com/google/fonts/tree/main/ofl/titilliumweb) 采用 SIL OFL 1.1，详见 [JetBrains Mono 许可](public/fonts/JetBrainsMono-OFL.txt) 和 [Titillium Web 许可](public/fonts/TitilliumWeb-OFL.txt)。
-- **第三方图标与素材**：国旗、操作系统及厂商标志等继承素材直接来源于 Komari 官方前端，各自遵循原有许可，权利归各自权利人所有，本仓库许可证不改变其原有授权条件。
+> Copyright © 2026 **Jett Hayes** ([GitHub @JettHayes](https://github.com/JettHayes/komari-aperture))

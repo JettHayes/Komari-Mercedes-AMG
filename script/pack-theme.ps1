@@ -11,7 +11,6 @@ New-Item -ItemType Directory -Path $staging | Out-Null
 Copy-Item (Join-Path $root "preview.png") $staging
 Copy-Item (Join-Path $root "komari-theme.json") $staging
 if (Test-Path (Join-Path $root "LICENSE")) { Copy-Item (Join-Path $root "LICENSE") $staging }
-if (Test-Path (Join-Path $root "LICENSE-MIT")) { Copy-Item (Join-Path $root "LICENSE-MIT") $staging }
 Copy-Item (Join-Path $root "dist") (Join-Path $staging "dist") -Recurse
 
 # Official themes often keep preview under dist/assets; also busts admin cache on path change.
