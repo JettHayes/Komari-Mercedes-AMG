@@ -1,22 +1,17 @@
 "use client";
 
+import { Check, Languages } from "lucide-react";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
-import { type ReactNode } from "react";
-import { resources } from "../i18n/config";
+  GlassDropdownMenu,
+  GlassDropdownMenuContent,
+  GlassDropdownMenuItem,
+  GlassDropdownMenuTrigger,
+} from "@/components/liquid-glass/glass-dropdown-menu";
+import { resources } from "@/i18n/config";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useTranslation } from "react-i18next";
 
-interface LanguageSwitch {
-  icon?: ReactNode;
-}
-
-const languages: { code: string; name: string }[] = Object.entries(resources)
+export const SUPPORTED_LANGUAGES: { code: string; name: string }[] = Object.entries(resources)
   .filter(
     ([, res]) =>
       typeof res === "object" &&
@@ -30,42 +25,34 @@ const languages: { code: string; name: string }[] = Object.entries(resources)
   }))
   .sort((a, b) => a.code.localeCompare(b.code));
 
-const LanguageSwitch = ({
-  icon = (
-    <Button variant="ghost" size="icon" className="h-9 w-9 cursor-pointer">
-      <svg xmlns="http://www.w3.org/2000/svg" width="50%" viewBox="0 0 24 24">
-        <g fill="none">
-          <path
-            d="M18 2a1 1 0 1 0-2 0v1h-4a1 1 0 0 0-1 1v1.25a1 1 0 1 0 2 0V5h8v.25a1 1 0 1 0 2 0V4a1 1 0 0 0-1-1h-4V2zM8.563 7.505l.056.117l5.307 13.005a1 1 0 0 1-1.801.86l-.05-.105L10.692 18H4.407l-1.49 3.407a1 1 0 0 1-1.208.555l-.11-.04a1 1 0 0 1-.555-1.208l.04-.11L6.777 7.6c.337-.77 1.395-.795 1.786-.094zm-.902 3.062L5.282 16h4.595l-2.216-5.432zM13.499 7a1 1 0 0 1 1-1h5a1 1 0 0 1 .708 1.707L18.414 9.5H22a1 1 0 1 1 0 2h-4v2.984a2.5 2.5 0 0 1-3.219 2.394l-.569-.17a1 1 0 1 1 .575-1.916l.569.17a.5.5 0 0 0 .643-.478V11.5H12a1 1 0 1 1 0-2h4a1 1 0 0 1 .292-.707L17.085 8H14.5a1 1 0 0 1-1-1z"
-            fill="currentColor"
-          />
-        </g>
-      </svg>
-    </Button>
-  ),
-}: LanguageSwitch = {}) => {
+const LanguageSwitch = () => {
   const { language, setLanguage } = useTheme();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const active = language || i18n.language;
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>{icon}</DropdownMenuTrigger>
-      <DropdownMenuContent>
-        {languages.map((lang) => (
-          <DropdownMenuItem
-            key={lang.code}
-            className={active === lang.code || active?.startsWith(lang.code) ? "bg-accent" : ""}
-            onSelect={(event) => {
-              event.preventDefault();
-              setLanguage(lang.code);
-            }}
-          >
-            {lang.name}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <GlassDropdownMenu over="edge" from="top">
+      <GlassDropdownMenuTrigger
+        aria-label={t("settings.general.title", { defaultValue: "Language" })}
+        className="h-10 w-10 !px-0"
+      >
+        <Languages className="size-4" />
+      </GlassDropdownMenuTrigger>
+      <GlassDropdownMenuContent side="bottom" align="end">
+        {SUPPORTED_LANGUAGES.map((lang) => {
+          const isActive = active === lang.code || active?.startsWith(lang.code);
+          return (
+            <GlassDropdownMenuItem
+              key={lang.code}
+              onSelect={() => setLanguage(lang.code)}
+            >
+              <span className="flex-1">{lang.name}</span>
+              {isActive ? <Check className="size-4 text-[var(--amg-teal)]" /> : null}
+            </GlassDropdownMenuItem>
+          );
+        })}
+      </GlassDropdownMenuContent>
+    </GlassDropdownMenu>
   );
 };
 

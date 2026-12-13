@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { Switch } from "@/components/liquid-glass/controls/Switch";
+import { useTheme } from "@/contexts/ThemeContext";
 import { usePublicInfo } from "@/contexts/PublicInfoContext";
 import Loading from "@/components/loading";
 import {
@@ -16,24 +19,22 @@ import { cutPeakValues, interpolateNullsLinear } from "@/utils/RecordHelper";
 import Tips from "@/components/ui/tips";
 import { Eye, EyeOff, MoreHorizontal } from "lucide-react";
 import { useRPC2Call } from "@/contexts/RPC2Context";
-import { Card } from "@/components/ui/card";
-import { Switch } from "@/components/ui/switch";
-import { Button } from "@/components/ui/button";
 import { fetchPingRecords, PING_RECORDS_AUTO_REFRESH_MS, type PingRecord, type PingTaskInfo } from "@/lib/pingRecords";
 
 const colors = [
-  "#F38181",
-  "#347433",
-  "#898AC4",
-  "#03A6A1",
-  "#7AD6F0",
-  "#B388FF",
-  "#FF8A65",
-  "#FFD600",
+  "#00A8A0",
+  "#38BDF8",
+  "#A78BFA",
+  "#28B44D",
+  "#F59E0B",
+  "#FB7185",
+  "#27F4D2",
+  "#818CF8",
 ];
 
 const PingChart = ({ uuid }: { uuid: string }) => {
   const { t } = useTranslation();
+  const { appearance } = useTheme();
   const { publicInfo } = usePublicInfo();
   const { call } = useRPC2Call();
   const max_record_preserve_time = publicInfo?.ping_record_preserve_time || 0;
@@ -323,28 +324,29 @@ const PingChart = ({ uuid }: { uuid: string }) => {
 
   return (
     <div className="flex flex-col items-center gap-4 w-full max-w-screen">
-      <div className="w-full overflow-x-auto px-2">
-        <div className="w-max mx-auto">
-          <SegmentedControl
-            value={view}
-            onValueChange={(newView) => {
-              setView(newView);const selected = avaliableView.find((v) => v.label === newView);
-              if (selected && selected.hours !== undefined) {
-                setHours(selected.hours);
-              }
-            }}>
-            {avaliableView.map((v) => (
-              <SegmentedControlItem
-                key={v.label}
-                value={v.label}
-                className="capitalize"
-              >
-                {v.label}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
+      {avaliableView.length > 0 ? (
+        <div className="w-full overflow-x-auto pb-1">
+          <div className="w-max mx-auto">
+            <GlassTabs
+              aria-label={t("nodeCard.ping")}
+              size="sm"
+              value={view}
+              onValueChange={(newView) => {
+                setView(newView);
+                const selected = avaliableView.find((v) => v.label === newView);
+                if (selected && selected.hours !== undefined) {
+                  setHours(selected.hours);
+                }
+              }}
+              highlightClassName="bg-white dark:bg-[#2E2E38]"
+              options={avaliableView.map((v) => ({
+                value: v.label,
+                label: v.label,
+              }))}
+            />
+          </div>
         </div>
-      </div>
+      ) : null}
 
       {loading && (
         <div style={{ textAlign: "center", width: "100%" }}>
@@ -357,41 +359,44 @@ const PingChart = ({ uuid }: { uuid: string }) => {
         </div>
       )}
       {latestValues.length > 0 ? (
-        <Card className="w-full max-w-full mb-2 p-4 relative">
-          <Tips className="absolute top-2 right-2">
+        <div className="rc-subpanel w-full max-w-full p-3.5 sm:p-4 relative">
+          <Tips className="absolute top-3 right-3">
             <label>{t("chart.loss_tips")}</label>
           </Tips>
           <div
-            className="grid gap-2 mb-2 w-full"
+            className="grid gap-2.5 w-full pr-6"
             style={{
-              gridTemplateColumns: `repeat(auto-fit, minmax(240px,1fr))`,
+              gridTemplateColumns: `repeat(auto-fit, minmax(220px,1fr))`,
             }}
           >
             {latestValues.map((task) => (
-              <div key={task.id} className="flex flex-row items-center rounded">
+              <div
+                key={task.id}
+                className="flex flex-row items-center rounded-xl bg-[var(--amg-subtle-surface)] px-3 py-2"
+              >
                 <div
-                  className="w-1 h-6 rounded-xs "
+                  className="w-1 h-7 rounded-full shrink-0"
                   style={{ backgroundColor: task.color }}
                 />
-                <div className="flex items-start justify-center ml-1 flex-col">
-                  <div className="flex items-center gap-1 -mb-1">
-                    <label className="font-bold text-md">{task.name}</label>
+                <div className="flex items-start justify-center ml-2.5 flex-col min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-semibold text-sm text-foreground truncate">{task.name}</span>
                     <Tips
                       side="top"
                       trigger={
                         <MoreHorizontal
-                          className="cursor-pointer text-muted-foreground"
-                          size={16}
+                          className="cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+                          size={15}
                         />
                       }
                     >
-                      <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+                      <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                         {typeof task.min === "number" && (
                           <>
                             <span className="text-muted-foreground">
                               {t("chart.min")}
                             </span>
-                            <span className="font-mono">
+                            <span className="rc-mono">
                               {Math.round(task.min)} ms
                             </span>
                           </>
@@ -401,7 +406,7 @@ const PingChart = ({ uuid }: { uuid: string }) => {
                             <span className="text-muted-foreground">
                               {t("chart.max")}
                             </span>
-                            <span className="font-mono">
+                            <span className="rc-mono">
                               {Math.round(task.max)} ms
                             </span>
                           </>
@@ -411,7 +416,7 @@ const PingChart = ({ uuid }: { uuid: string }) => {
                             <span className="text-muted-foreground">
                               {t("chart.avg")}
                             </span>
-                            <span className="font-mono">
+                            <span className="rc-mono">
                               {Math.round(task.avg)} ms
                             </span>
                           </>
@@ -421,7 +426,7 @@ const PingChart = ({ uuid }: { uuid: string }) => {
                             <span className="text-muted-foreground">
                               {t("chart.latest")}
                             </span>
-                            <span className="font-mono">
+                            <span className="rc-mono">
                               {Math.round(task.latest)} ms
                             </span>
                           </>
@@ -431,7 +436,7 @@ const PingChart = ({ uuid }: { uuid: string }) => {
                             <span className="text-muted-foreground">
                               {t("chart.volatility")}
                             </span>
-                            <span className="font-mono">
+                            <span className="rc-mono">
                               {task.p99_p50_ratio.toFixed(2)}
                             </span>
                           </>
@@ -439,7 +444,7 @@ const PingChart = ({ uuid }: { uuid: string }) => {
                         {typeof task.p50 === "number" && (
                           <>
                             <span className="text-muted-foreground">p50</span>
-                            <span className="font-mono">
+                            <span className="rc-mono">
                               {Math.round(task.p50)} ms
                             </span>
                           </>
@@ -447,7 +452,7 @@ const PingChart = ({ uuid }: { uuid: string }) => {
                         {typeof task.p99 === "number" && (
                           <>
                             <span className="text-muted-foreground">p99</span>
-                            <span className="font-mono">
+                            <span className="rc-mono">
                               {Math.round(task.p99)} ms
                             </span>
                           </>
@@ -457,16 +462,17 @@ const PingChart = ({ uuid }: { uuid: string }) => {
                             <span className="text-muted-foreground">
                               {t("chart.lossRate")}
                             </span>
-                            <span className="font-mono">
+                            <span className="rc-mono">
                               {Number(task.loss).toFixed(1)}%
                             </span>
                           </>
-                        )}{typeof task.interval === "number" && (
+                        )}
+                        {typeof task.interval === "number" && (
                           <>
                             <span className="text-muted-foreground">
                               {t("chart.interval")}
                             </span>
-                            <span className="font-mono">{task.interval}s</span>
+                            <span className="rc-mono">{task.interval}s</span>
                           </>
                         )}
                         {task.type && (
@@ -474,33 +480,34 @@ const PingChart = ({ uuid }: { uuid: string }) => {
                             <span className="text-muted-foreground">
                               {t("chart.type")}
                             </span>
-                            <span className="font-mono uppercase">
+                            <span className="rc-mono uppercase">
                               {task.type}
                             </span>
                           </>
-                        )}{typeof task.total === "number" && (
+                        )}
+                        {typeof task.total === "number" && (
                           <>
                             <span className="text-muted-foreground">
                               {t("chart.total")}
                             </span>
-                            <span className="font-mono">{task.total}</span>
+                            <span className="rc-mono">{task.total}</span>
                           </>
                         )}
                       </div>
                     </Tips>
                   </div>
-                  <div className="flex gap-2 text-sm text-muted-foreground">
-                    <span>
+                  <div className="flex flex-wrap gap-x-2.5 gap-y-0.5 rc-mono text-xs text-muted-foreground mt-0.5">
+                    <span className="font-semibold text-foreground">
                       {task.value !== null
                         ? `${Number(task.value).toFixed(0)} ms`
-                        : "-"}
+                        : "—"}
                     </span>
                     <span>
-                      {`${Number(task.loss).toFixed(1)}%${t("chart.lossRate")}`}
-                    </span>{typeof task.p99_p50_ratio === "number" && (
+                      {`${Number(task.loss).toFixed(1)}% ${t("chart.lossRate")}`}
+                    </span>
+                    {typeof task.p99_p50_ratio === "number" && (
                       <span title="p99/p50">
-                        {task.p99_p50_ratio.toFixed(1)}
-                        {t("chart.volatility")}
+                        {task.p99_p50_ratio.toFixed(1)} {t("chart.volatility")}
                       </span>
                     )}
                   </div>
@@ -508,13 +515,13 @@ const PingChart = ({ uuid }: { uuid: string }) => {
               </div>
             ))}
           </div>
-        </Card>
+        </div>
       ) : (
-        <div className="w-full max-w-full text-center text-muted-foreground mb-2">
+        <div className="w-full max-w-full text-center text-sm text-muted-foreground py-3">
           {t("common.none")}
         </div>
       )}
-      <Card className="w-full max-w-full p-4">
+      <div className="rc-subpanel w-full max-w-full p-3.5 sm:p-4">
         {chartData.length === 0 ? (
           <div className="w-full h-40 flex items-center justify-center text-muted-foreground">
             {t("common.none")}
@@ -524,11 +531,12 @@ const PingChart = ({ uuid }: { uuid: string }) => {
             <LineChart
               data={chartData}
               accessibilityLayer
-              margin={{ top: 0, right: 16, bottom: 0, left: 16 }}>
-              <CartesianGrid vertical={false} />
+              margin={{ top: 6, right: 12, bottom: 0, left: 12 }}>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.35} />
               <XAxis
                 dataKey="time"
                 tickLine={false}
+                axisLine={false}
                 tickFormatter={timeFormatter}
                 interval="preserveStartEnd"
                 minTickGap={30}
@@ -541,7 +549,7 @@ const PingChart = ({ uuid }: { uuid: string }) => {
                 allowDecimals={false}
                 orientation="left"
                 type="number"
-                tick={{ dx: -10 }}
+                tick={{ dx: -8 }}
                 mirror={true}
               />
               <ChartTooltip
@@ -578,47 +586,42 @@ const PingChart = ({ uuid }: { uuid: string }) => {
           </ChartContainer>
         )}
         <div
-          className="flex items-center justify-between gap-4 mt-4"
+          className="flex flex-wrap items-center justify-between gap-3 mt-4"
           style={{ display: loading ? "none" : "flex" }}
         >
           <div className="flex items-center gap-2">
             <Switch
-              id="cut-peak"
+              size="sm"
+              label={t("chart.cutPeak")}
+              color={appearance === "dark" ? "#00A19B" : "#008F8A"}
               checked={cutPeak}
-              onCheckedChange={setCutPeak}
+              onChange={setCutPeak}
             />
-            <label
-              htmlFor="cut-peak"
-              className="text-sm font-medium flex items-center gap-1 flex-row cursor-pointer"
-            >
-              {t("chart.cutPeak")}
-              <Tips>
-                <span
-                  dangerouslySetInnerHTML={{ __html: t("chart.cutPeak_tips") }}
-                />
-              </Tips>
-            </label>
+            <Tips>
+              <span
+                dangerouslySetInnerHTML={{ __html: t("chart.cutPeak_tips") }}
+              />
+            </Tips>
           </div>
-          <Button
-            variant="outline"
+          <GlassButton
             size="sm"
+            tint={0.35}
             onClick={toggleAllLines}
-            className="flex items-center gap-2"
+            icon={
+              tasks.every((task) => hiddenLines[String(task.id)]) ? (
+                <Eye className="size-3.5" />
+              ) : (
+                <EyeOff className="size-3.5" />
+              )
+            }
+            iconPosition="start"
           >
-            {tasks.every((task) => hiddenLines[String(task.id)]) ? (
-              <>
-                <Eye size={16} />
-                {t("chart.showAll")}
-              </>
-            ) : (
-              <>
-                <EyeOff size={16} />
-                {t("chart.hideAll")}
-              </>
-            )}
-          </Button>
+            {tasks.every((task) => hiddenLines[String(task.id)])
+              ? t("chart.showAll")
+              : t("chart.hideAll")}
+          </GlassButton>
         </div>
-      </Card>
+      </div>
     </div>
   );
 };

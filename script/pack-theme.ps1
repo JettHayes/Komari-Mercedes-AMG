@@ -4,12 +4,14 @@ $root = Resolve-Path (Join-Path (Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $root
 
 $staging = Join-Path $root "theme-package"
-$zipPath = Join-Path $root "Komari-Mercedes-AMG-theme.zip"
+$zipPath = Join-Path $root "komari-aperture-theme.zip"
 
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
 New-Item -ItemType Directory -Path $staging | Out-Null
 Copy-Item (Join-Path $root "preview.png") $staging
 Copy-Item (Join-Path $root "komari-theme.json") $staging
+if (Test-Path (Join-Path $root "LICENSE")) { Copy-Item (Join-Path $root "LICENSE") $staging }
+if (Test-Path (Join-Path $root "LICENSE-MIT")) { Copy-Item (Join-Path $root "LICENSE-MIT") $staging }
 Copy-Item (Join-Path $root "dist") (Join-Path $staging "dist") -Recurse
 
 # Official themes often keep preview under dist/assets; also busts admin cache on path change.

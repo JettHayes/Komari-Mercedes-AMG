@@ -33,10 +33,16 @@ function formatPriceText(node: NodeBasicInfo, t: TranslateFn) {
   return cycle ? `${amount} / ${cycle}` : amount;
 }
 
+const LONG_TERM_MS = 36500 * 24 * 60 * 60 * 1000;
+
 function formatExpiryText(node: NodeBasicInfo, locale: string, t: TranslateFn) {
   if (!node.expired_at?.trim()) return "—";
   const ts = Date.parse(node.expired_at);
   if (!Number.isFinite(ts)) return "—";
+
+  if (ts - Date.now() > LONG_TERM_MS) {
+    return t("raceControl.longTerm", { defaultValue: "Long-term" });
+  }
 
   const tone = expiryTone(node.expired_at);
   if (tone === "crit") {
@@ -58,9 +64,11 @@ function formatExpiryText(node: NodeBasicInfo, locale: string, t: TranslateFn) {
 export function NodeBillingMeta({
   node,
   layout = "row",
+  bare = false,
 }: {
   node: NodeBasicInfo;
   layout?: "row" | "stack" | "cells";
+  bare?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { guestDisplay } = useTheme();
@@ -90,16 +98,29 @@ export function NodeBillingMeta({
   }
 
   return (
-    <div className={`rc-billing-meta rc-billing-meta--${layout}`} aria-hidden={!guestDisplay.showPrice && !guestDisplay.showExpiredAt}>
+    <div
+      className={
+        bare
+          ? "grid grid-cols-2 gap-x-4 gap-y-1 min-w-0"
+          : `rc-billing-meta rc-billing-meta--${layout}`
+      }
+      aria-hidden={!guestDisplay.showPrice && !guestDisplay.showExpiredAt}
+    >
       <div className="rc-billing-meta__item">
         <span className="rc-label">{t("nodeCard.price", { defaultValue: "Price" })}</span>
-        <span className="rc-mono truncate" title={guestDisplay.showPrice ? priceText : undefined}>
+        <span
+          className="rc-mono text-xs font-semibold text-foreground truncate"
+          title={guestDisplay.showPrice ? priceText : undefined}
+        >
           {priceText}
         </span>
       </div>
       <div className="rc-billing-meta__item" data-tone={tone}>
         <span className="rc-label">{t("nodeCard.expiredAt", { defaultValue: "Expires" })}</span>
-        <span className="rc-mono truncate" title={guestDisplay.showExpiredAt ? expiryText : undefined}>
+        <span
+          className="rc-mono text-xs font-semibold text-foreground truncate"
+          title={guestDisplay.showExpiredAt ? expiryText : undefined}
+        >
           {expiryText}
         </span>
       </div>

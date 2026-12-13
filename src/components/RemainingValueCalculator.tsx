@@ -4,20 +4,22 @@ import { RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Button } from "@/components/ui/button";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+} from "@/components/liquid-glass/glass-dialog";
 import {
   Drawer,
   DrawerContent,
   DrawerDescription,
   DrawerTitle,
 } from "@/components/ui/drawer";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNodeList } from "@/contexts/NodeListContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -509,86 +511,76 @@ export default function RemainingValueCalculator() {
         })
       : t("remainingValue.rateStatus.loading", { defaultValue: "Waiting for exchange rates" });
 
-  const panelBody = (
-    <div
-      data-testid="remaining-value-panel"
-      className="flex max-h-[min(85vh,48rem)] flex-col overflow-hidden rounded-3xl border border-border/80 bg-card/95 ring-1 ring-white/10 shadow-[0_20px_44px_rgba(15,23,42,0.18)] dark:ring-white/12 dark:shadow-[0_20px_44px_rgba(0,0,0,0.42)]"
-    >
-      <div className="space-y-4 border-b border-border/70 px-5 py-4">
-        <div className="text-base font-semibold">{titleText}</div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="text-xs text-muted-foreground">{rateStatusText}</div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            onClick={() => void refreshRates(true)}
-          >
-            <RefreshCw className={`h-4 w-4 ${isRefreshing ? "animate-spin" : ""}`} />
-            <span>{t("remainingValue.refreshRates", { defaultValue: "Refresh Rates" })}</span>
-          </Button>
-        </div>
-
-        {ratesError && <div className="text-xs text-orange-600">{ratesError}</div>}
-
-        <div
-          data-testid="remaining-value-rate-provider"
-          className="text-xs leading-5 text-muted-foreground"
+  const calculatorControls = (
+    <div className="space-y-3 pb-3 border-b border-current/10">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="text-xs opacity-70">{rateStatusText}</div>
+        <GlassButton
+          size="sm"
+          tint={0.35}
+          icon={<RefreshCw className={`size-3.5 ${isRefreshing ? "animate-spin" : ""}`} />}
+          iconPosition="start"
+          onClick={() => void refreshRates(true)}
         >
-          {t("remainingValue.rateProvider", {
-            defaultValue: "Online exchange rates are powered by Frankfurter and are only requested after you open the calculator.",
-          })}
-        </div>
-
-        <Tabs
-          value={displayCurrency}
-          onValueChange={(value) => setDisplayCurrency(value as DisplayCurrency)}
-          className="max-w-full"
-        >
-          <TabsList className="h-10 w-fit max-w-full justify-start rounded-xl border bg-muted/45 p-1">
-            {DISPLAY_CURRENCIES.map((currency) => (
-              <TabsTrigger key={currency} value={currency} className="min-w-16 rounded-lg px-4">
-                {currency}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+          {t("remainingValue.refreshRates", { defaultValue: "Refresh Rates" })}
+        </GlassButton>
       </div>
 
-      <div className="space-y-4 overflow-y-auto px-5 py-4">
-        <section className="grid gap-3 md:grid-cols-3">
-          <SummaryMetricCard
-            label={t("remainingValue.total", { defaultValue: "Total Remaining Value" })}
-            value={formatConvertedAmount(t, displayCurrency, convertedTotals.remainingValue)}
-          />
-          <SummaryMetricCard
-            label={t("remainingValue.totalValue", { defaultValue: "Total Value" })}
-            value={formatConvertedAmount(t, displayCurrency, convertedTotals.totalValue)}
-          />
-          <SummaryMetricCard
-            label={t("remainingValue.monthlyCost", { defaultValue: "Monthly Cost" })}
-            value={formatConvertedAmount(t, displayCurrency, convertedTotals.monthlyCost)}
-          />
-        </section>
+      {ratesError ? <div className="text-xs text-[var(--amg-warn)]">{ratesError}</div> : null}
 
-        <Tabs
+      <div
+        data-testid="remaining-value-rate-provider"
+        className="text-[11px] leading-relaxed opacity-65"
+      >
+        {t("remainingValue.rateProvider", {
+          defaultValue:
+            "Online exchange rates are powered by Frankfurter and are only requested after you open the calculator.",
+        })}
+      </div>
+
+      <GlassTabs<DisplayCurrency>
+        aria-label={titleText}
+        size="sm"
+        value={displayCurrency}
+        onValueChange={setDisplayCurrency}
+        highlightClassName="bg-white dark:bg-[#2E2E38]"
+        options={DISPLAY_CURRENCIES.map((currency) => ({
+          value: currency,
+          label: currency,
+        }))}
+      />
+    </div>
+  );
+
+  const calculatorBody = (
+    <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-0.5">
+      <section className="grid gap-2.5 sm:grid-cols-3">
+        <SummaryMetricCard
+          label={t("remainingValue.total", { defaultValue: "Total Remaining Value" })}
+          value={formatConvertedAmount(t, displayCurrency, convertedTotals.remainingValue)}
+        />
+        <SummaryMetricCard
+          label={t("remainingValue.totalValue", { defaultValue: "Total Value" })}
+          value={formatConvertedAmount(t, displayCurrency, convertedTotals.totalValue)}
+        />
+        <SummaryMetricCard
+          label={t("remainingValue.monthlyCost", { defaultValue: "Monthly Cost" })}
+          value={formatConvertedAmount(t, displayCurrency, convertedTotals.monthlyCost)}
+        />
+      </section>
+
+      <div className="overflow-x-auto pb-0.5">
+        <GlassTabs<DetailFilter>
+          aria-label={titleText}
+          size="sm"
           value={detailFilter}
-          onValueChange={(value) => setDetailFilter(value as DetailFilter)}
-          className="max-w-full"
-        >
-          <TabsList className="h-auto w-fit max-w-full flex-wrap justify-start gap-2 rounded-2xl border bg-muted/40 p-2">
-            {filterOptions.map((option) => (
-              <TabsTrigger key={option.value} value={option.value} className="rounded-xl px-4 py-2">
-                {option.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-
-        {renderFilteredSection()}
+          onValueChange={setDetailFilter}
+          highlightClassName="bg-white dark:bg-[#2E2E38]"
+          options={filterOptions}
+        />
       </div>
+
+      {renderFilteredSection()}
     </div>
   );
 
@@ -600,20 +592,35 @@ export default function RemainingValueCalculator() {
     <>
       {isMobile ? (
         <Drawer open={open} onOpenChange={(nextOpen) => void handleOpenChange(nextOpen)}>
-          <DrawerContent className="max-h-[85vh]">
-            <DrawerTitle className="sr-only">{titleText}</DrawerTitle>
+          <DrawerContent className="max-h-[88dvh] bg-card/95 backdrop-blur-2xl">
+            <DrawerTitle className="px-5 pt-3 text-base font-semibold">{titleText}</DrawerTitle>
             <DrawerDescription className="sr-only">{descriptionText}</DrawerDescription>
-            {panelBody}
+            <div
+              data-testid="remaining-value-panel"
+              className="flex min-h-0 flex-1 flex-col gap-3 px-5 pb-6 pt-3 overflow-hidden"
+            >
+              {calculatorControls}
+              {calculatorBody}
+            </div>
           </DrawerContent>
         </Drawer>
       ) : (
-        <Dialog open={open} onOpenChange={(nextOpen) => void handleOpenChange(nextOpen)}>
-          <DialogContent className="max-h-[85vh] max-w-3xl overflow-hidden border-none p-0 shadow-2xl">
-            <DialogTitle className="sr-only">{titleText}</DialogTitle>
-            <DialogDescription className="sr-only">{descriptionText}</DialogDescription>
-            {panelBody}
-          </DialogContent>
-        </Dialog>
+        <GlassDialog open={open} onOpenChange={(nextOpen) => void handleOpenChange(nextOpen)}>
+          <GlassDialogContent className="w-[min(46rem,calc(100%-2rem))] max-h-[85dvh]">
+            <GlassDialogTitle>{titleText}</GlassDialogTitle>
+            <GlassDialogDescription>{descriptionText}</GlassDialogDescription>
+            <div
+              data-testid="remaining-value-panel"
+              className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden"
+            >
+              {calculatorControls}
+              {calculatorBody}
+            </div>
+            <GlassDialogFooter>
+              <GlassDialogClose>{t("common.close", { defaultValue: "Close" })}</GlassDialogClose>
+            </GlassDialogFooter>
+          </GlassDialogContent>
+        </GlassDialog>
       )}
     </>
   );

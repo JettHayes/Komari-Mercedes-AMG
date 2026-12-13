@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "@/global.css";
+import { SpatialBackdrop } from "@/components/SpatialBackdrop";
 import { Providers } from "@/components/providers";
 import NavBar from "@/components/NavBar";
 import Footer from "@/components/Footer";
@@ -13,9 +14,9 @@ export const metadata: Metadata = {
   title: "Komari Monitor",
   description: "A simple server monitor tool.",
   icons: {
-    icon: [{ url: "/assets/Mercedes-Benz.png", type: "image/png" }],
-    shortcut: ["/assets/Mercedes-Benz.png"],
-    apple: [{ url: "/assets/Mercedes-Benz.png" }],
+    icon: [{ url: "/assets/aperture-logo.png", type: "image/png" }],
+    shortcut: ["/favicon.ico"],
+    apple: [{ url: "/assets/pwa-icon.png" }],
   },
 };
 
@@ -28,9 +29,10 @@ export default function RootLayout({
     <html lang="zh-CN" suppressHydrationWarning>
       <body className="antialiased bg-background text-foreground min-h-dvh flex flex-col">
         <Providers>
+          <SpatialBackdrop />
           <DocumentTitleSync />
           <NavBar />
-          <main className="flex-1 py-4 md:py-8">{children}</main>
+          <main className="flex-1 pt-4 pb-8 md:pt-6 md:pb-12">{children}</main>
           <Footer />
           <RemainingValueCalculator />
           <WelcomeBubble />

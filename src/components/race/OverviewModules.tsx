@@ -1,14 +1,28 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { NodeBasicInfo } from "@/contexts/NodeListContext";
 import type { LiveData } from "@/types/LiveData";
 import { formatBytes } from "@/utils/unitHelper";
+import { getTrafficUsed, hasTrafficLimit } from "@/utils/trafficQuota";
 import { expiryTone, formatUptime, pct, usageTone } from "@/lib/statusTone";
-import { AlertTriangle, Cpu, HardDrive, MemoryStick, WifiOff } from "lucide-react";
+import {
+  Activity,
+  AlertTriangle,
+  ArrowDown,
+  ArrowUp,
+  CheckCircle2,
+  Clock,
+  Cpu,
+  Globe2,
+  HardDrive,
+  MemoryStick,
+  WifiOff,
+} from "lucide-react";
 import { useTranslation } from "react-i18next";
 import Flag from "@/components/Flag";
 import { getRegionDisplayName } from "@/utils/regionHelper";
+import { cn } from "@/lib/utils";
 
 function formatSpeed(bytes: number): string {
   if (!bytes) return "0 B/s";
@@ -18,9 +32,249 @@ function formatSpeed(bytes: number): string {
   return `${size >= 100 ? size.toFixed(0) : size.toFixed(1)} ${units[i]}`;
 }
 
+export function FleetKpiBar({
+  nodes,
+  liveData,
+  compact = false,
+}: {
+  nodes: NodeBasicInfo[];
+  liveData: LiveData;
+  compact?: boolean;
+}) {
+  const { t } = useTranslation();
+  const stats = useMemo(() => {
+    const onlineSet = new Set(liveData.online);
+    let cpu = 0;
+    let ram = 0;
+    let up = 0;
+    let down = 0;
+    let totalUp = 0;
+    let totalDown = 0;
+    let quotaUsed = 0;
+    let quotaLimit = 0;
+    let counted = 0;
+
+    for (const node of nodes) {
+      const rec = liveData.data[node.uuid];
+      if (hasTrafficLimit(node.traffic_limit)) {
+        quotaLimit += node.traffic_limit;
+        if (rec) {
+          quotaUsed += getTrafficUsed(
+            rec.network.totalUp,
+            rec.network.totalDown,
+            node.traffic_limit_type
+          );
+        }
+      }
+      if (!onlineSet.has(node.uuid) || !rec) continue;
+      counted += 1;
+      cpu += rec.cpu.usage;
+      ram += pct(rec.ram.used, node.mem_total);
+      up += rec.network.up;
+      down += rec.network.down;
+      totalUp += rec.network.totalUp;
+      totalDown += rec.network.totalDown;
+    }
+
+    const total = nodes.length;
+    const online = liveData.online.length;
+    const healthPct = total > 0 ? Math.round((online / total) * 100) : 0;
+    const totalTraffic = totalUp + totalDown;
+    const upRatio = totalTraffic > 0 ? Math.max(0.08, Math.min(0.92, totalUp / totalTraffic)) : 0.5;
+    const quotaPct = quotaLimit > 0 ? Math.min(100, (quotaUsed / quotaLimit) * 100) : null;
+
+    return {
+      online,
+      total,
+      healthPct,
+      avgCpu: counted ? cpu / counted : 0,
+      avgRam: counted ? ram / counted : 0,
+      up,
+      down,
+      totalUp,
+      totalDown,
+      totalTraffic,
+      upRatio,
+      quotaUsed,
+      quotaLimit,
+      quotaPct,
+    };
+  }, [liveData, nodes]);
+
+  const allOnline = stats.total > 0 && stats.online === stats.total;
+
+  return (
+    <section className="rc-panel p-4 sm:p-5">
+      {/* Top status strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-[var(--amg-glass-border)]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span
+            className="rc-live-dot"
+            data-offline={stats.total > 0 && stats.online === 0 ? "true" : undefined}
+          />
+          <h2 className="text-sm font-semibold tracking-tight text-foreground truncate">
+            {t("raceControl.fleetTelemetry")}
+          </h2>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <span className="rc-mono text-xs font-semibold text-foreground">
+            {stats.online}
+            <span className="text-muted-foreground font-normal">/{stats.total}</span>
+          </span>
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold rc-mono",
+              allOnline
+                ? "bg-[var(--amg-ok)]/14 text-[var(--amg-ok)]"
+                : stats.online === 0 && stats.total > 0
+                  ? "bg-[var(--amg-crit)]/14 text-[var(--amg-crit)]"
+                  : "bg-[var(--amg-warn)]/14 text-[var(--amg-warn)]"
+            )}
+          >
+            {stats.healthPct}%
+          </span>
+        </div>
+      </div>
+
+      {/* Asymmetric Bento Metrics: Left 2x2 (CPU/RAM top, Uplink/Downlink bottom) + Right tall Traffic rail */}
+      <div
+        className={cn(
+          "mt-3.5 grid gap-2.5 grid-cols-1",
+          compact
+            ? "sm:grid-cols-[minmax(0,1fr)_minmax(132px,0.52fr)]"
+            : "sm:grid-cols-[minmax(0,1fr)_minmax(180px,0.44fr)]"
+        )}
+      >
+        {/* Left 2x2 paired grid: Row 1 = CPU & RAM, Row 2 = Uplink & Downlink side-by-side */}
+        <div className="grid grid-cols-2 gap-2.5 min-w-0">
+          <div className="rounded-2xl bg-[var(--amg-subtle-surface)] px-3 py-2.5 min-w-0 flex flex-col justify-between">
+            <div>
+              <div className="rc-label">{t("raceControl.avgCpu")}</div>
+              <div className="mt-1 rc-mono text-lg font-bold tracking-tight text-foreground">
+                {Math.round(stats.avgCpu)}
+                <span className="ml-0.5 text-xs font-medium text-muted-foreground">%</span>
+              </div>
+            </div>
+            <div
+              className="mt-2 rc-meter"
+              data-tone={usageTone(stats.avgCpu) === "ok" ? undefined : usageTone(stats.avgCpu)}
+            >
+              <span
+                style={{
+                  transform: `scaleX(${Math.min(100, Math.max(0, stats.avgCpu)) / 100})`,
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-[var(--amg-subtle-surface)] px-3 py-2.5 min-w-0 flex flex-col justify-between">
+            <div>
+              <div className="rc-label">{t("raceControl.avgRam")}</div>
+              <div className="mt-1 rc-mono text-lg font-bold tracking-tight text-foreground">
+                {Math.round(stats.avgRam)}
+                <span className="ml-0.5 text-xs font-medium text-muted-foreground">%</span>
+              </div>
+            </div>
+            <div
+              className="mt-2 rc-meter"
+              data-tone={usageTone(stats.avgRam) === "ok" ? undefined : usageTone(stats.avgRam)}
+            >
+              <span
+                style={{
+                  transform: `scaleX(${Math.min(100, Math.max(0, stats.avgRam)) / 100})`,
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-[var(--amg-subtle-surface)] px-3 py-2.5 min-w-0">
+            <div className="flex items-center gap-1 rc-label">
+              <ArrowUp className="size-3 text-[var(--amg-teal)]" />
+              <span>{t("raceControl.uplink")}</span>
+            </div>
+            <div className="mt-1 rc-mono text-base sm:text-[17px] font-bold tracking-tight text-foreground truncate">
+              {formatSpeed(stats.up)}
+            </div>
+            <div className="mt-1 rc-mono text-[11px] text-muted-foreground truncate">
+              {formatBytes(stats.totalUp)}
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-[var(--amg-subtle-surface)] px-3 py-2.5 min-w-0">
+            <div className="flex items-center gap-1 rc-label">
+              <ArrowDown className="size-3 text-[#38BDF8] dark:text-[#38BDF8]" />
+              <span>{t("raceControl.downlink")}</span>
+            </div>
+            <div className="mt-1 rc-mono text-base sm:text-[17px] font-bold tracking-tight text-foreground truncate">
+              {formatSpeed(stats.down)}
+            </div>
+            <div className="mt-1 rc-mono text-[11px] text-muted-foreground truncate">
+              {formatBytes(stats.totalDown)}
+            </div>
+          </div>
+        </div>
+
+        {/* Right vertical Traffic Quota tall Bento card */}
+        <div className="rounded-2xl bg-[var(--amg-subtle-surface)] px-3 py-2.5 min-w-0 flex items-stretch justify-between gap-2.5">
+          <div className="flex flex-1 flex-col justify-between gap-2 min-w-0">
+            <div>
+              <div className="flex items-center justify-between gap-1">
+                <span className="rc-label truncate">{t("raceControl.traffic")}</span>
+                {stats.quotaPct !== null ? (
+                  <span className="rc-mono text-[10px] font-semibold text-[var(--amg-petronas)] dark:text-[var(--amg-teal)] shrink-0">
+                    {stats.quotaPct < 1 && stats.quotaPct > 0
+                      ? "<1%"
+                      : `${Math.round(stats.quotaPct)}%`}
+                  </span>
+                ) : null}
+              </div>
+              <div className="mt-1 rc-mono text-base sm:text-[17px] font-bold tracking-tight text-foreground truncate">
+                {formatBytes(stats.totalTraffic)}
+              </div>
+              {stats.quotaLimit > 0 ? (
+                <div className="mt-0.5 rc-mono text-[10px] text-muted-foreground truncate">
+                  / {formatBytes(stats.quotaLimit)}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="space-y-1 rc-mono text-[11px] min-w-0">
+              <div className="flex items-center gap-1.5 text-foreground truncate">
+                <span className="size-1.5 rounded-full bg-[var(--amg-teal)] shrink-0" />
+                <span className="truncate">↑ {formatBytes(stats.totalUp)}</span>
+              </div>
+              <div className="flex items-center gap-1.5 text-muted-foreground truncate">
+                <span className="size-1.5 rounded-full bg-[#38BDF8] shrink-0" />
+                <span className="truncate">↓ {formatBytes(stats.totalDown)}</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Vertical dual-segment ratio bar (Uplink bottom + Downlink top) */}
+          <div
+            className="w-2.5 shrink-0 self-stretch rounded-full bg-[var(--amg-track)] p-[1.5px] flex flex-col justify-end gap-[2px] overflow-hidden"
+            aria-hidden="true"
+          >
+            <span
+              className="w-full rounded-full bg-[#38BDF8]/85 transition-[flex-grow] duration-300"
+              style={{ flexGrow: Math.max(0.08, 1 - stats.upRatio) }}
+            />
+            <span
+              className="w-full rounded-full bg-gradient-to-t from-[var(--amg-petronas)] to-[var(--amg-teal)] transition-[flex-grow] duration-300"
+              style={{ flexGrow: Math.max(0.08, stats.upRatio) }}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function RaceClock() {
   const { t, i18n } = useTranslation();
   const [now, setNow] = useState<Date | null>(null);
+
   useEffect(() => {
     setNow(new Date());
     const id = window.setInterval(() => setNow(new Date()), 1000);
@@ -36,35 +290,20 @@ export function RaceClock() {
     }
   }, []);
 
-  const timeText = now
-    ? now.toLocaleTimeString(locale, { hour12: false })
-    : "--:--:--";
+  const timeText = now ? now.toLocaleTimeString(locale, { hour12: false }) : "--:--:--";
   const dateText = now
     ? now.toLocaleDateString(locale, {
-        year: "numeric",
-        month: "long",
+        month: "short",
         day: "numeric",
-        weekday: "long",
+        weekday: "short",
       })
     : "—";
   const utcText = now
     ? now.toLocaleTimeString("en-GB", { hour12: false, timeZone: "UTC" })
     : "--:--:--";
-  const unixText = now ? String(Math.floor(now.getTime() / 1000)) : "—";
   const seconds = now?.getSeconds() ?? 0;
-  const secondProgress = now ? ((seconds + now.getMilliseconds() / 1000) / 60) * 100 : 0;
-  const offsetMinutes = now ? -now.getTimezoneOffset() : 0;
-  const offsetSign = offsetMinutes >= 0 ? "+" : "-";
-  const offsetAbs = Math.abs(offsetMinutes);
-  const offsetText = `UTC${offsetSign}${String(Math.floor(offsetAbs / 60)).padStart(2, "0")}:${String(offsetAbs % 60).padStart(2, "0")}`;
+  const secondProgress = now ? (seconds / 60) * 100 : 0;
 
-  const dayOfYear = now
-    ? Math.floor(
-        (Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) -
-          Date.UTC(now.getFullYear(), 0, 0)) /
-          86400000,
-      )
-    : 0;
   const isoWeek = now
     ? (() => {
         const tmp = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
@@ -76,147 +315,46 @@ export function RaceClock() {
     : 0;
 
   return (
-    <div className="rc-panel rc-panel--flat p-4 h-full flex flex-col gap-3 min-h-0">
-      <div className="shrink-0">
-        <div className="rc-label">{t("raceControl.sessionClock")}</div>
-        <div className="mt-2 rc-mono text-[1.85rem] sm:text-3xl font-bold tracking-tight text-foreground leading-none">
+    <div className="rc-panel p-4 h-full flex flex-col justify-between gap-3 min-h-0">
+      <div>
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 rc-label">
+            <Clock className="size-3.5 text-[var(--amg-teal)]" />
+            {t("raceControl.sessionClock")}
+          </span>
+          <span className="rc-mono text-[11px] text-muted-foreground">W{isoWeek}</span>
+        </div>
+        <div className="mt-2.5 rc-mono text-2xl sm:text-[1.75rem] font-bold tracking-tight text-foreground leading-none">
           {timeText}
         </div>
-        <div className="mt-1.5 text-xs text-muted-foreground leading-snug">{dateText}</div>
+        <div className="mt-1.5 text-xs text-muted-foreground truncate">{dateText}</div>
       </div>
 
-      <div className="shrink-0">
-        <div className="flex items-center justify-between gap-2 mb-1.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-          <span>{t("raceControl.clockMinute", { defaultValue: "Minute" })}</span>
-          <span className="rc-mono normal-case tracking-normal">{String(seconds).padStart(2, "0")}s</span>
+      <div className="space-y-2.5">
+        <div className="rc-meter" aria-hidden="true">
+          <span style={{ transform: `scaleX(${Math.min(100, Math.max(0, secondProgress)) / 100})` }} />
         </div>
-        <div
-          className="h-1.5 rounded-full bg-[color-mix(in_oklab,var(--foreground)_8%,transparent)] overflow-hidden"
-          aria-hidden="true"
-        >
-          <div
-            className="h-full rounded-full bg-[var(--amg-teal)]/80 transition-[width] duration-200 linear"
-            style={{ width: `${secondProgress}%` }}
-          />
-        </div>
-      </div>
-
-      <dl className="mt-auto grid grid-cols-2 gap-x-3 gap-y-2 border-t border-[var(--amg-glass-border)] pt-3 text-xs">
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{t("raceControl.clockUtc")}</dt>
-          <dd className="rc-mono font-semibold truncate">{utcText}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{t("raceControl.clockUnix")}</dt>
-          <dd className="rc-mono font-semibold truncate">{unixText}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{t("raceControl.clockWeek", { defaultValue: "Week" })}</dt>
-          <dd className="rc-mono font-semibold">W{isoWeek}</dd>
-        </div>
-        <div className="min-w-0">
-          <dt className="text-muted-foreground">{t("raceControl.clockDayOfYear", { defaultValue: "Day" })}</dt>
-          <dd className="rc-mono font-semibold">D{dayOfYear}</dd>
-        </div>
-        <div className="col-span-2 min-w-0">
-          <dt className="text-muted-foreground">{t("raceControl.clockTimezone")}</dt>
-          <dd className="rc-mono font-semibold truncate" title={timeZone}>
+        <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground rc-mono">
+          <span className="truncate" title={timeZone}>
             {timeZone}
-            <span className="text-muted-foreground font-normal"> · {offsetText}</span>
-          </dd>
+          </span>
+          <span className="shrink-0">UTC {utcText}</span>
         </div>
-      </dl>
-    </div>
-  );
-}
-
-export function FleetKpiBar({
-  nodes,
-  liveData,
-}: {
-  nodes: NodeBasicInfo[];
-  liveData: LiveData;
-}) {
-  const { t } = useTranslation();
-  const stats = useMemo(() => {
-    const onlineSet = new Set(liveData.online);
-    let cpu = 0;
-    let ram = 0;
-    let up = 0;
-    let down = 0;
-    let totalUp = 0;
-    let totalDown = 0;
-    let counted = 0;
-
-    for (const node of nodes) {
-      if (!onlineSet.has(node.uuid)) continue;
-      const rec = liveData.data[node.uuid];
-      if (!rec) continue;
-      counted += 1;
-      cpu += rec.cpu.usage;
-      ram += pct(rec.ram.used, node.mem_total);
-      up += rec.network.up;
-      down += rec.network.down;
-      totalUp += rec.network.totalUp;
-      totalDown += rec.network.totalDown;
-    }
-
-    return {
-      online: liveData.online.length,
-      total: nodes.length,
-      avgCpu: counted ? cpu / counted : 0,
-      avgRam: counted ? ram / counted : 0,
-      up,
-      down,
-      totalUp,
-      totalDown,
-    };
-  }, [liveData, nodes]);
-
-  const items = [
-    { key: "online", label: t("raceControl.online"), value: `${stats.online}/${stats.total}` },
-    { key: "avgCpu", label: t("raceControl.avgCpu"), value: `${Math.round(stats.avgCpu)}%` },
-    { key: "avgRam", label: t("raceControl.avgRam"), value: `${Math.round(stats.avgRam)}%` },
-    { key: "uplink", label: t("raceControl.uplink"), value: formatSpeed(stats.up) },
-    { key: "downlink", label: t("raceControl.downlink"), value: formatSpeed(stats.down) },
-    {
-      key: "traffic",
-      label: t("raceControl.traffic"),
-      value: `${formatBytes(stats.totalUp)} ↑ / ${formatBytes(stats.totalDown)} ↓`,
-    },
-  ];
-
-  return (
-    <div className="rc-panel rc-panel--flat p-3 sm:p-4">
-      <div className="rc-label mb-3">{t("raceControl.fleetTelemetry")}</div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
-        {items.map((item) => (
-          <div key={item.key} className="min-w-0">
-            <div className="rc-label mb-1">{item.label}</div>
-            <div className="rc-mono text-sm sm:text-base font-semibold truncate">{item.value}</div>
-          </div>
-        ))}
       </div>
     </div>
   );
 }
 
-type AlertItem = {
+export type AlertItem = {
   id: string;
   level: "warn" | "crit";
   title: string;
   detail: string;
 };
 
-export function AlertPanel({
-  nodes,
-  liveData,
-}: {
-  nodes: NodeBasicInfo[];
-  liveData: LiveData;
-}) {
+export function useFleetAlerts(nodes: NodeBasicInfo[], liveData: LiveData): AlertItem[] {
   const { t } = useTranslation();
-  const alerts = useMemo(() => {
+  return useMemo(() => {
     const onlineSet = new Set(liveData.online);
     const list: AlertItem[] = [];
 
@@ -277,28 +415,68 @@ export function AlertPanel({
 
     return list.slice(0, 8);
   }, [liveData, nodes, t]);
+}
+
+export function AlertPanel({
+  nodes,
+  liveData,
+}: {
+  nodes: NodeBasicInfo[];
+  liveData: LiveData;
+}) {
+  const { t } = useTranslation();
+  const alerts = useFleetAlerts(nodes, liveData);
 
   return (
-    <div className="rc-panel rc-panel--flat p-4 h-full">
-      <div className="flex items-center justify-between mb-3">
-        <div className="rc-label">{t("raceControl.raceAlerts")}</div>
-        <span className="rc-mono text-xs text-muted-foreground">{alerts.length}</span>
+    <div className="rc-panel p-4 h-full flex flex-col gap-3 min-h-0">
+      <div className="flex items-center justify-between gap-2 shrink-0">
+        <span className="inline-flex items-center gap-1.5 rc-label">
+          <AlertTriangle
+            className={cn(
+              "size-3.5",
+              alerts.length > 0 ? "text-[var(--amg-warn)]" : "text-[var(--amg-ok)]"
+            )}
+          />
+          {t("raceControl.raceAlerts")}
+        </span>
+        <span
+          className={cn(
+            "rc-mono rounded-full px-2 py-0.5 text-[11px] font-semibold",
+            alerts.length === 0
+              ? "bg-[var(--amg-ok)]/14 text-[var(--amg-ok)]"
+              : "bg-[var(--amg-crit)]/14 text-[var(--amg-crit)]"
+          )}
+        >
+          {alerts.length}
+        </span>
       </div>
+
       {alerts.length === 0 ? (
-        <div className="text-sm text-muted-foreground">{t("raceControl.allSystemsGreen")}</div>
+        <div className="flex flex-1 flex-col items-start justify-center gap-1.5 rounded-2xl bg-[var(--amg-subtle-surface)] px-3.5 py-3">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--amg-ok)]">
+            <CheckCircle2 className="size-4" />
+            <span>{t("raceControl.allSystemsGreen")}</span>
+          </div>
+          <p className="text-[11px] text-muted-foreground">
+            {t("raceControl.onlineCount", { count: liveData.online.length })}
+          </p>
+        </div>
       ) : (
-        <ul className="space-y-2 max-h-44 overflow-auto pr-1">
+        <ul className="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
           {alerts.map((alert) => (
-            <li key={alert.id} className="flex items-start gap-2 text-sm">
+            <li
+              key={alert.id}
+              className="flex items-center gap-2 rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-2 text-xs"
+            >
               {alert.level === "crit" ? (
-                <WifiOff className="h-4 w-4 mt-0.5 text-[var(--amg-crit)] shrink-0" />
+                <WifiOff className="size-3.5 text-[var(--amg-crit)] shrink-0" />
               ) : (
-                <AlertTriangle className="h-4 w-4 mt-0.5 text-[var(--amg-warn)] shrink-0" />
+                <AlertTriangle className="size-3.5 text-[var(--amg-warn)] shrink-0" />
               )}
-              <div className="min-w-0">
-                <div className="font-semibold truncate">{alert.title}</div>
-                <div className="rc-mono text-xs text-muted-foreground">{alert.detail}</div>
-              </div>
+              <span className="font-medium truncate flex-1">{alert.title}</span>
+              <span className="rc-mono text-[11px] text-muted-foreground shrink-0">
+                {alert.detail}
+              </span>
             </li>
           ))}
         </ul>
@@ -309,6 +487,7 @@ export function AlertPanel({
 
 export function SpeedTrend({ liveData }: { liveData: LiveData }) {
   const { t } = useTranslation();
+  const uid = useId().replace(/:/g, "");
   const [history, setHistory] = useState<{ up: number; down: number }[]>([]);
   const liveRef = useRef(liveData);
   liveRef.current = liveData;
@@ -318,7 +497,7 @@ export function SpeedTrend({ liveData }: { liveData: LiveData }) {
       const values = Object.values(liveRef.current.data || {});
       const up = values.reduce((acc, n) => acc + (n.network?.up || 0), 0);
       const down = values.reduce((acc, n) => acc + (n.network?.down || 0), 0);
-      setHistory((prev) => [...prev, { up, down }].slice(-48));
+      setHistory((prev) => [...prev, { up, down }].slice(-40));
     };
     push();
     const id = window.setInterval(push, 2000);
@@ -329,8 +508,8 @@ export function SpeedTrend({ liveData }: { liveData: LiveData }) {
 
   const chart = useMemo(() => {
     const w = 320;
-    const h = 120;
-    const padX = 4;
+    const h = 96;
+    const padX = 2;
     const padY = 8;
     if (history.length === 0) {
       return { upPath: "", downPath: "", upArea: "", downArea: "", w, h };
@@ -341,29 +520,22 @@ export function SpeedTrend({ liveData }: { liveData: LiveData }) {
     const lo = Math.min(...ups, ...downs);
     const hi = Math.max(...ups, ...downs);
     const flat = hi <= lo;
-    const pad = flat ? Math.max(hi * 0.2, 1) : Math.max((hi - lo) * 0.35, hi * 0.04, 1);
+    const pad = flat ? Math.max(hi * 0.25, 1) : Math.max((hi - lo) * 0.3, hi * 0.05, 1);
     const domainLo = flat ? Math.max(0, hi - pad) : Math.max(0, lo - pad);
     const domainHi = hi + pad;
     const span = Math.max(domainHi - domainLo, 1);
 
-    const xAt = (i: number) => {
-      if (history.length === 1) return w / 2;
-      return padX + (i / (history.length - 1)) * (w - padX * 2);
-    };
-    const yAt = (v: number) => {
-      const ratio = (v - domainLo) / span;
-      return h - padY - ratio * (h - padY * 2);
-    };
+    const xAt = (i: number) =>
+      history.length === 1 ? w / 2 : padX + (i / (history.length - 1)) * (w - padX * 2);
+    const yAt = (v: number) => h - padY - ((v - domainLo) / span) * (h - padY * 2);
 
     const toLine = (series: number[]) =>
-      series
-        .map((v, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`)
-        .join(" ");
+      series.map((v, i) => `${i === 0 ? "M" : "L"}${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(" ");
 
     const toArea = (series: number[]) => {
       const line = toLine(series);
       if (!line) return "";
-      return `${line} L${xAt(series.length - 1).toFixed(1)},${h - padY} L${xAt(0).toFixed(1)},${h - padY} Z`;
+      return `${line} L${xAt(series.length - 1).toFixed(1)},${h} L${xAt(0).toFixed(1)},${h} Z`;
     };
 
     return {
@@ -377,64 +549,49 @@ export function SpeedTrend({ liveData }: { liveData: LiveData }) {
   }, [history]);
 
   return (
-    <div className="rc-panel rc-panel--flat p-4 h-full flex flex-col gap-3 min-h-0">
-      <div className="flex items-start justify-between gap-3 shrink-0">
-        <div className="rc-label pt-0.5">{t("raceControl.networkPace")}</div>
-        <div className="flex items-end gap-4 text-right">
-          <div>
-            <div className="flex items-center justify-end gap-1.5 rc-label">
-              <span className="inline-block size-1.5 rounded-full bg-[var(--amg-teal)]" />
-              ↑ {t("raceControl.uplink")}
-            </div>
-            <div className="rc-mono text-sm font-semibold leading-tight">{formatSpeed(latest.up)}</div>
-          </div>
-          <div>
-            <div className="flex items-center justify-end gap-1.5 rc-label">
-              <span className="inline-block size-1.5 rounded-full bg-[var(--amg-petronas)]" />
-              ↓ {t("raceControl.downlink")}
-            </div>
-            <div className="rc-mono text-sm font-semibold leading-tight">{formatSpeed(latest.down)}</div>
-          </div>
+    <div className="rc-panel p-4 h-full flex flex-col gap-3 min-h-0">
+      <div className="flex items-start justify-between gap-2 shrink-0">
+        <span className="inline-flex items-center gap-1.5 rc-label">
+          <Activity className="size-3.5 text-[var(--amg-teal)]" />
+          {t("raceControl.networkPace")}
+        </span>
+        <div className="flex items-center gap-3 text-right rc-mono text-[11px]">
+          <span className="inline-flex items-center gap-1 font-semibold text-foreground">
+            <span className="size-1.5 rounded-full bg-[var(--amg-teal)]" />
+            ↑ {formatSpeed(latest.up)}
+          </span>
+          <span className="inline-flex items-center gap-1 text-muted-foreground">
+            <span className="size-1.5 rounded-full bg-[var(--amg-petronas)]" />
+            ↓ {formatSpeed(latest.down)}
+          </span>
         </div>
       </div>
 
-      <div className="relative flex-1 min-h-[7rem] rounded-lg overflow-hidden border border-[var(--amg-glass-border)] bg-[color-mix(in_oklab,var(--amg-teal)_4%,transparent)]">
+      <div className="relative flex-1 min-h-[5.5rem] rounded-2xl overflow-hidden bg-[var(--amg-subtle-surface)]">
         <svg
           className="absolute inset-0 size-full"
           viewBox={`0 0 ${chart.w} ${chart.h}`}
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          <line
-            x1="0"
-            x2={chart.w}
-            y1={chart.h * 0.33}
-            y2={chart.h * 0.33}
-            stroke="var(--amg-glass-border)"
-            strokeWidth="1"
-            vectorEffect="non-scaling-stroke"
-          />
-          <line
-            x1="0"
-            x2={chart.w}
-            y1={chart.h * 0.66}
-            y2={chart.h * 0.66}
-            stroke="var(--amg-glass-border)"
-            strokeWidth="1"
-            vectorEffect="non-scaling-stroke"
-          />
-          {chart.downArea ? (
-            <path d={chart.downArea} fill="color-mix(in oklab, var(--amg-petronas) 20%, transparent)" />
-          ) : null}
-          {chart.upArea ? (
-            <path d={chart.upArea} fill="color-mix(in oklab, var(--amg-teal) 16%, transparent)" />
-          ) : null}
+          <defs>
+            <linearGradient id={`up-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--amg-teal)" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="var(--amg-teal)" stopOpacity="0" />
+            </linearGradient>
+            <linearGradient id={`down-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="var(--amg-petronas)" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="var(--amg-petronas)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {chart.downArea ? <path d={chart.downArea} fill={`url(#down-${uid})`} /> : null}
+          {chart.upArea ? <path d={chart.upArea} fill={`url(#up-${uid})`} /> : null}
           {chart.downPath ? (
             <path
               d={chart.downPath}
               fill="none"
               stroke="var(--amg-petronas)"
-              strokeWidth="1.8"
+              strokeWidth="1.6"
               strokeLinejoin="round"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
@@ -460,12 +617,17 @@ export function SpeedTrend({ liveData }: { liveData: LiveData }) {
 export function RegionOverview({
   nodes,
   liveData,
+  selectedRegion,
+  onSelectRegion,
 }: {
   nodes: NodeBasicInfo[];
   liveData: LiveData;
+  selectedRegion?: string | null;
+  onSelectRegion?: (region: string | null) => void;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.toLowerCase().startsWith("zh") ? "zh" : "en";
+
   const regions = useMemo(() => {
     const onlineSet = new Set(liveData.online);
     const map = new Map<string, { total: number; online: number }>();
@@ -480,24 +642,42 @@ export function RegionOverview({
   }, [liveData.online, nodes]);
 
   return (
-    <div className="rc-panel rc-panel--flat p-4 h-full">
-      <div className="rc-label mb-3">{t("raceControl.regions")}</div>
-      <div className="space-y-2 max-h-44 overflow-auto">
+    <div className="rc-panel p-4 h-full flex flex-col gap-3 min-h-0">
+      <div className="flex items-center justify-between gap-2 shrink-0">
+        <span className="inline-flex items-center gap-1.5 rc-label">
+          <Globe2 className="size-3.5 text-[var(--amg-teal)]" />
+          {t("raceControl.regions")}
+        </span>
+        <span className="rc-mono text-[11px] text-muted-foreground">{regions.length}</span>
+      </div>
+
+      <div className="space-y-1.5 max-h-36 overflow-y-auto pr-0.5">
         {regions.map(([region, info]) => {
           const label =
             region === "??"
               ? t("mapView.regionUnknown", { defaultValue: t("raceControl.unknown") })
               : getRegionDisplayName(region, lang);
+          const active = selectedRegion === region;
           return (
-            <div key={region} className="flex items-center justify-between gap-3 text-sm">
-              <span className="min-w-0 flex items-center gap-2 font-semibold tracking-wide">
+            <button
+              key={region}
+              type="button"
+              onClick={() => onSelectRegion?.(active ? null : region)}
+              className={cn(
+                "w-full flex items-center justify-between gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer",
+                active
+                  ? "bg-[var(--amg-teal)]/16 text-foreground ring-1 ring-[var(--amg-teal)]/45"
+                  : "bg-[var(--amg-subtle-surface)] hover:bg-[var(--amg-focus-row)]"
+              )}
+            >
+              <span className="min-w-0 flex items-center gap-2 font-medium">
                 <Flag flag={region === "??" ? "UN" : region} />
                 <span className="truncate">{label}</span>
               </span>
-              <span className="rc-mono text-muted-foreground shrink-0">
-                {info.online}/{info.total}
+              <span className="rc-mono text-[11px] font-semibold text-muted-foreground shrink-0">
+                <span className="text-foreground">{info.online}</span>/{info.total}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>

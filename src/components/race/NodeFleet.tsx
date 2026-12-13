@@ -4,27 +4,35 @@ import { useMemo, useState } from "react";
 import type { NodeBasicInfo } from "@/contexts/NodeListContext";
 import type { LiveData } from "@/types/LiveData";
 import { formatBytes } from "@/utils/unitHelper";
-import { formatUptime, pct, usageTone } from "@/lib/statusTone";
+import { formatUptime, pct, toneClass, usageTone } from "@/lib/statusTone";
 import { StatusMeter } from "@/components/race/StatusMeter";
 import { formatSpeed } from "@/components/race/OverviewModules";
 import SpaLink from "@/components/SpaLink";
 import Flag from "@/components/Flag";
-import { useTheme } from "@/contexts/ThemeContext";
-import { Search, LayoutGrid, LayoutPanelLeft, List } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { useTheme, type NodeViewMode } from "@/contexts/ThemeContext";
+import { LayoutGrid, LayoutPanelLeft, List, Search, X } from "lucide-react";
+import { GlassInput } from "@/components/liquid-glass/glass-input";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { useTranslation } from "react-i18next";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getRegionDisplayName } from "@/utils/regionHelper";
 import { NodeBillingMeta } from "@/components/race/NodeBillingMeta";
 import { TrafficQuota } from "@/components/race/TrafficQuota";
+import { cn } from "@/lib/utils";
 
-function localizeGroupLabel(group: string, t: (key: string, options?: { defaultValue?: string }) => string) {
+function localizeGroupLabel(
+  group: string,
+  t: (key: string, options?: { defaultValue?: string }) => string
+) {
   const key = group.trim().replace(/\s+/g, "_");
   return t(`raceControl.groups.${key}`, { defaultValue: group });
 }
 
+/* ============================================================================
+   VIEW 1: TIMING TOWER (Raycast Command List on Desktop + Dual-Row on Tablet/Mobile)
+   ============================================================================ */
 function TimingTower({
   nodes,
   liveData,
@@ -38,16 +46,9 @@ function TimingTower({
 
   return (
     <div className="rc-panel overflow-hidden">
-      <div
-        className="hidden lg:grid px-4 py-2 text-[0.65rem] uppercase tracking-[0.14em] text-muted-foreground border-b border-[var(--amg-glass-border)]"
-        style={{
-          gridTemplateColumns:
-            "36px 14px minmax(140px, 1.4fr) repeat(3, minmax(72px, 0.7fr)) minmax(110px, 1fr) minmax(96px, 0.8fr) minmax(88px, 0.75fr) minmax(80px, 0.7fr)",
-          gap: "0.75rem",
-        }}
-      >
+      {/* Desktop table header (>= 1024px) */}
+      <div className="rc-tower-head hidden lg:grid">
         <span>{t("raceControl.pos")}</span>
-        <span />
         <span>{t("raceControl.driverNode")}</span>
         <span>{t("raceControl.cpu")}</span>
         <span>{t("raceControl.ram")}</span>
@@ -55,49 +56,98 @@ function TimingTower({
         <span>{t("raceControl.network")}</span>
         <span>{t("nodeCard.price", { defaultValue: "Price" })}</span>
         <span>{t("nodeCard.expiredAt", { defaultValue: "Expires" })}</span>
-        <span>{t("raceControl.uptime")}</span>
+        <span className="text-right">{t("raceControl.uptime")}</span>
       </div>
+
       {nodes.map((node, index) => {
         const online = onlineSet.has(node.uuid);
         const rec = liveData.data[node.uuid];
         const cpu = rec?.cpu.usage ?? 0;
         const ram = rec ? pct(rec.ram.used, node.mem_total) : 0;
         const disk = rec ? pct(rec.disk.used, node.disk_total) : 0;
+        const place = node.group
+          ? localizeGroupLabel(node.group, t)
+          : node.region
+            ? getRegionDisplayName(node.region, regionLang)
+            : t("raceControl.unknown");
 
         return (
           <SpaLink
             key={node.uuid}
             href={`/instance/${node.uuid}`}
-            className="rc-tower-row block no-underline text-inherit"
+            className="block no-underline text-inherit border-b border-[color-mix(in_oklab,var(--amg-glass-border)_70%,transparent)] last:border-b-0"
             data-offline={!online || undefined}
           >
-            <span className="rc-mono text-sm font-bold text-[var(--amg-teal)]">
-              {String(index + 1).padStart(2, "0")}
-            </span>
-            <span className="rc-live-dot" data-offline={!online || undefined} />
-            <div className="min-w-0 flex items-center gap-2">
-              <Flag flag={node.region} />
-              <div className="min-w-0">
-                <div className="font-semibold truncate text-sm">{node.name}</div>
-                <div className="rc-mono text-[10px] text-muted-foreground truncate">
-                  {node.group
-                    ? localizeGroupLabel(node.group, t)
-                    : node.region
-                      ? getRegionDisplayName(node.region, regionLang)
-                      : t("raceControl.unknown")}
+            {/* Desktop single-row grid (>= 1024px) */}
+            <div className="rc-tower-row hidden lg:grid border-b-0" data-offline={!online || undefined}>
+              <span className="rc-mono text-xs font-semibold text-muted-foreground">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div className="min-w-0 flex items-center gap-2.5">
+                <span className="rc-live-dot" data-offline={!online || undefined} />
+                <Flag flag={node.region} />
+                <div className="min-w-0">
+                  <div className="font-semibold truncate text-sm text-foreground">{node.name}</div>
+                  <div className="text-[11px] text-muted-foreground truncate">{place}</div>
+                </div>
+              </div>
+              <StatusMeter value={cpu} showValue />
+              <StatusMeter value={ram} showValue />
+              <StatusMeter value={disk} showValue />
+              <div className="rc-mono text-xs min-w-0">
+                <div className="truncate">↑ {formatSpeed(rec?.network.up ?? 0)}</div>
+                <div className="text-muted-foreground truncate">
+                  ↓ {formatSpeed(rec?.network.down ?? 0)}
+                </div>
+                <TrafficQuota node={node} rec={rec} variant="inline" className="mt-1" />
+              </div>
+              <NodeBillingMeta node={node} layout="cells" />
+              <div className="rc-mono text-xs text-right text-muted-foreground">
+                {formatUptime(rec?.uptime ?? 0)}
+              </div>
+            </div>
+
+            {/* Tablet & Mobile compact dual-row index (< 1024px) — ZERO dropped columns */}
+            <div
+              className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors active:bg-[var(--amg-focus-row)] lg:hidden"
+              style={{ opacity: online ? 1 : 0.68 }}
+            >
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="rc-mono text-[11px] font-semibold text-muted-foreground w-5 shrink-0">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span className="rc-live-dot" data-offline={!online || undefined} />
+                  <Flag flag={node.region} />
+                  <div className="min-w-0">
+                    <div className="font-semibold truncate text-sm text-foreground">{node.name}</div>
+                    <div className="text-[11px] text-muted-foreground truncate">{place}</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0 rc-mono text-[11px]">
+                  <span className={cn("rounded-full bg-[var(--amg-subtle-surface)] px-2 py-0.5 font-semibold", toneClass(usageTone(cpu)))}>
+                    C {Math.round(cpu)}%
+                  </span>
+                  <span className={cn("rounded-full bg-[var(--amg-subtle-surface)] px-2 py-0.5 font-semibold", toneClass(usageTone(ram)))}>
+                    M {Math.round(ram)}%
+                  </span>
+                  <span className={cn("hidden sm:inline rounded-full bg-[var(--amg-subtle-surface)] px-2 py-0.5 font-semibold", toneClass(usageTone(disk)))}>
+                    D {Math.round(disk)}%
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pl-7 rc-mono text-[11px] text-muted-foreground">
+                <span className="text-foreground">
+                  ↑ {formatSpeed(rec?.network.up ?? 0)} · ↓ {formatSpeed(rec?.network.down ?? 0)}
+                </span>
+                <div className="flex items-center gap-3">
+                  <NodeBillingMeta node={node} layout="cells" />
+                  <span>{formatUptime(rec?.uptime ?? 0)}</span>
                 </div>
               </div>
             </div>
-            <StatusMeter value={cpu} showValue />
-            <StatusMeter value={ram} showValue />
-            <StatusMeter value={disk} showValue />
-            <div className="rc-mono text-xs min-w-0">
-              <div>↑ {formatSpeed(rec?.network.up ?? 0)}</div>
-              <div className="text-muted-foreground">↓ {formatSpeed(rec?.network.down ?? 0)}</div>
-              <TrafficQuota node={node} rec={rec} variant="inline" className="mt-1" />
-            </div>
-            <NodeBillingMeta node={node} layout="cells" />
-            <div className="rc-mono text-xs">{formatUptime(rec?.uptime ?? 0)}</div>
           </SpaLink>
         );
       })}
@@ -105,6 +155,9 @@ function TimingTower({
   );
 }
 
+/* ============================================================================
+   VIEW 2: COMPACT CARDS (Telemetry Grid)
+   ============================================================================ */
 function TelemetryCards({
   nodes,
   liveData,
@@ -128,33 +181,40 @@ function TelemetryCards({
           <SpaLink
             key={node.uuid}
             href={`/instance/${node.uuid}`}
-            className="rc-panel rc-panel--flat rc-panel--lite p-4 no-underline text-inherit block hover:border-[var(--amg-teal)]/50 transition-colors"
+            className="rc-panel rc-panel--lite rc-panel--interactive p-4 no-underline text-inherit flex flex-col justify-between gap-3"
+            data-offline={!online || undefined}
           >
-            <div className="flex items-start justify-between gap-3 mb-3">
+            <div className="flex items-start justify-between gap-2.5">
               <div className="min-w-0 flex items-center gap-2">
-                <span className="rc-mono text-xs text-[var(--amg-teal)] font-bold">
-                  P{String(index + 1).padStart(2, "0")}
+                <span className="rc-mono text-[11px] font-semibold text-[var(--amg-teal)]">
+                  #{String(index + 1).padStart(2, "0")}
                 </span>
                 <Flag flag={node.region} />
                 <div className="min-w-0">
-                  <div className="font-semibold truncate text-sm">{node.name}</div>
-                  <div className="text-[10px] text-muted-foreground truncate">{node.cpu_name}</div>
+                  <div className="font-semibold truncate text-sm text-foreground">{node.name}</div>
+                  <div className="text-[11px] text-muted-foreground truncate">
+                    {node.cpu_name || t("raceControl.unknown")}
+                  </div>
                 </div>
               </div>
-              <span className="rc-live-dot mt-1" data-offline={!online || undefined} />
+              <span className="rc-live-dot mt-1.5" data-offline={!online || undefined} />
             </div>
+
             <div className="space-y-2.5">
               <StatusMeter label={t("raceControl.cpu")} value={cpu} />
               <StatusMeter label={t("raceControl.ram")} value={ram} />
               <StatusMeter label={t("raceControl.disk")} value={disk} />
               <TrafficQuota node={node} rec={rec} variant="compact" />
             </div>
-            <div className="mt-3 flex items-center justify-between gap-2 rc-mono text-xs text-muted-foreground">
-              <span>↑ {formatSpeed(rec?.network.up ?? 0)}</span>
-              <span>↓ {formatSpeed(rec?.network.down ?? 0)}</span>
-              <span>{formatUptime(rec?.uptime ?? 0)}</span>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-1.5 rc-mono text-[11px] text-muted-foreground">
+                <span className="text-foreground">↑ {formatSpeed(rec?.network.up ?? 0)}</span>
+                <span>↓ {formatSpeed(rec?.network.down ?? 0)}</span>
+                <span>{formatUptime(rec?.uptime ?? 0)}</span>
+              </div>
+              <NodeBillingMeta node={node} layout="row" />
             </div>
-            <NodeBillingMeta node={node} layout="row" />
           </SpaLink>
         );
       })}
@@ -162,7 +222,10 @@ function TelemetryCards({
   );
 }
 
-const RING_RADIUS = 30;
+/* ============================================================================
+   VIEW 3: LARGE CARDS (Dossier Bento Showcase — 2 cols Tablet/Desktop, 3 cols 2xl)
+   ============================================================================ */
+const RING_RADIUS = 27;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 function RingGauge({ label, value, detail }: { label: string; value: number; detail?: string }) {
@@ -171,12 +234,12 @@ function RingGauge({ label, value, detail }: { label: string; value: number; det
   return (
     <div className="rc-ring" data-tone={usageTone(clamped)}>
       <div className="rc-ring__dial">
-        <svg viewBox="0 0 72 72" aria-hidden="true">
-          <circle className="rc-ring__track" cx="36" cy="36" r={RING_RADIUS} />
+        <svg viewBox="0 0 66 66" aria-hidden="true">
+          <circle className="rc-ring__track" cx="33" cy="33" r={RING_RADIUS} />
           <circle
             className="rc-ring__value"
-            cx="36"
-            cy="36"
+            cx="33"
+            cy="33"
             r={RING_RADIUS}
             strokeDasharray={RING_LENGTH}
             strokeDashoffset={RING_LENGTH * (1 - clamped / 100)}
@@ -201,6 +264,7 @@ function DossierCards({
   liveData: LiveData;
 }) {
   const { t, i18n } = useTranslation();
+  const { themeConfig } = useTheme();
   const onlineSet = new Set(liveData.online);
   const regionLang = i18n.language?.toLowerCase().startsWith("zh") ? "zh" : "en";
 
@@ -224,28 +288,44 @@ function DossierCards({
           <SpaLink
             key={node.uuid}
             href={`/instance/${node.uuid}`}
-            className="rc-panel rc-panel--flat rc-panel--lite rc-dossier no-underline text-inherit"
+            className="rc-panel rc-panel--lite rc-panel--interactive rc-dossier no-underline text-inherit"
             data-offline={!online || undefined}
           >
-            <div className="rc-dossier__head">
-              <span className="rc-dossier__pos rc-mono">{String(index + 1).padStart(2, "0")}</span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Flag flag={node.region} />
-                  <span className="rc-dossier__name truncate">{node.name}</span>
-                </div>
-                <div className="rc-dossier__sub truncate">
-                  {place}
-                  {specs ? ` · ${specs}` : ""}
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-2xl bg-[var(--amg-subtle-surface)] rc-mono text-xs font-bold text-[var(--amg-teal)]">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Flag flag={node.region} />
+                    <span className="font-semibold text-[15px] tracking-tight text-foreground truncate">
+                      {node.name}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 text-xs text-muted-foreground truncate">
+                    {place}
+                    {specs ? ` · ${specs}` : ""}
+                  </div>
                 </div>
               </div>
-              <span className="rc-dossier__status rc-mono" data-offline={!online || undefined}>
+
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold",
+                  online
+                    ? "bg-[var(--amg-ok)]/14 text-[var(--amg-ok)]"
+                    : "bg-[var(--amg-crit)]/14 text-[var(--amg-crit)]"
+                )}
+              >
                 <span className="rc-live-dot" data-offline={!online || undefined} />
                 {online ? t("raceControl.statusLive") : t("raceControl.statusOffline")}
               </span>
             </div>
 
-            <div className="rc-dossier__gauges">
+            {/* 3 Ring Gauges */}
+            <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[var(--amg-subtle-surface)] px-2 py-3.5">
               <RingGauge
                 label={t("raceControl.cpu")}
                 value={cpu}
@@ -254,51 +334,72 @@ function DossierCards({
               <RingGauge
                 label={t("raceControl.ram")}
                 value={ram}
-                detail={rec ? `${formatBytes(rec.ram.used)} / ${formatBytes(node.mem_total)}` : undefined}
+                detail={
+                  themeConfig.showRamDiskTotal && rec
+                    ? `${formatBytes(rec.ram.used)} / ${formatBytes(node.mem_total)}`
+                    : rec
+                      ? formatBytes(rec.ram.used)
+                      : undefined
+                }
               />
               <RingGauge
                 label={t("raceControl.disk")}
                 value={disk}
-                detail={rec ? `${formatBytes(rec.disk.used)} / ${formatBytes(node.disk_total)}` : undefined}
+                detail={
+                  themeConfig.showRamDiskTotal && rec
+                    ? `${formatBytes(rec.disk.used)} / ${formatBytes(node.disk_total)}`
+                    : rec
+                      ? formatBytes(rec.disk.used)
+                      : undefined
+                }
               />
             </div>
 
             <TrafficQuota node={node} rec={rec} variant="large" />
 
-            <dl className="rc-dossier__telemetry">
-              <div>
-                <dt>↑ {t("raceControl.uplink")}</dt>
-                <dd className="rc-mono">{formatSpeed(rec?.network.up ?? 0)}</dd>
-              </div>
-              <div>
-                <dt>↓ {t("raceControl.downlink")}</dt>
-                <dd className="rc-mono">{formatSpeed(rec?.network.down ?? 0)}</dd>
-              </div>
-              <div>
-                <dt>{t("raceControl.uptime")}</dt>
-                <dd className="rc-mono">{formatUptime(rec?.uptime ?? 0)}</dd>
-              </div>
-              <div>
-                <dt>{t("raceControl.load")}</dt>
-                <dd className="rc-mono">
-                  {load ? `${load.load1.toFixed(2)} · ${load.load5.toFixed(2)} · ${load.load15.toFixed(2)}` : "—"}
+            {/* Telemetry Bento cells (clean rounded tiles, no one-sided bars) */}
+            <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2 m-0">
+              <div className="rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-2 min-w-0">
+                <dt className="text-[11px] text-muted-foreground">↑ {t("raceControl.uplink")}</dt>
+                <dd className="mt-0.5 rc-mono text-xs font-semibold text-foreground truncate">
+                  {formatSpeed(rec?.network.up ?? 0)}
                 </dd>
               </div>
-              <div>
-                <dt>{t("raceControl.connections")}</dt>
-                <dd className="rc-mono">
+              <div className="rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-2 min-w-0">
+                <dt className="text-[11px] text-muted-foreground">↓ {t("raceControl.downlink")}</dt>
+                <dd className="mt-0.5 rc-mono text-xs font-semibold text-foreground truncate">
+                  {formatSpeed(rec?.network.down ?? 0)}
+                </dd>
+              </div>
+              <div className="rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-2 min-w-0">
+                <dt className="text-[11px] text-muted-foreground">{t("raceControl.uptime")}</dt>
+                <dd className="mt-0.5 rc-mono text-xs font-semibold text-foreground truncate">
+                  {formatUptime(rec?.uptime ?? 0)}
+                </dd>
+              </div>
+              <div className="rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-2 min-w-0">
+                <dt className="text-[11px] text-muted-foreground">{t("raceControl.load")}</dt>
+                <dd className="mt-0.5 rc-mono text-xs font-semibold text-foreground truncate">
+                  {load ? `${load.load1.toFixed(2)} · ${load.load5.toFixed(2)}` : "—"}
+                </dd>
+              </div>
+              <div className="rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-2 min-w-0">
+                <dt className="text-[11px] text-muted-foreground">{t("raceControl.connections")}</dt>
+                <dd className="mt-0.5 rc-mono text-xs font-semibold text-foreground truncate">
                   {rec ? `${rec.connections.tcp} / ${rec.connections.udp}` : "—"}
                 </dd>
               </div>
-              <div>
-                <dt>{t("raceControl.processes")}</dt>
-                <dd className="rc-mono">{rec?.process ?? "—"}</dd>
+              <div className="rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-2 min-w-0">
+                <dt className="text-[11px] text-muted-foreground">{t("raceControl.processes")}</dt>
+                <dd className="mt-0.5 rc-mono text-xs font-semibold text-foreground truncate">
+                  {rec?.process ?? "—"}
+                </dd>
               </div>
             </dl>
 
             <NodeBillingMeta node={node} layout="row" />
 
-            <div className="rc-dossier__foot">
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-[color-mix(in_oklab,var(--amg-glass-border)_70%,transparent)] text-[11px] text-muted-foreground">
               <span className="truncate">{node.cpu_name || t("raceControl.unknown")}</span>
             </div>
           </SpaLink>
@@ -308,20 +409,28 @@ function DossierCards({
   );
 }
 
+/* ============================================================================
+   MAIN FLEET CONTAINER + LIQUID GLASS COMMAND BAR
+   ============================================================================ */
 export default function NodeFleet({
   nodes,
   liveData,
+  selectedRegion,
+  onClearRegion,
 }: {
   nodes: NodeBasicInfo[];
   liveData: LiveData;
+  selectedRegion?: string | null;
+  onClearRegion?: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { nodeViewMode, setNodeViewMode, managedThemeSettings } = useTheme();
   const isMobile = useIsMobile();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedGroup, setSelectedGroup] = useLocalStorage<string>("nodeSelectedGroup", "all");
+  const regionLang = i18n.language?.toLowerCase().startsWith("zh") ? "zh" : "en";
 
-  const resolvedMode = useMemo(() => {
+  const resolvedMode: Exclude<NodeViewMode, "auto"> = useMemo(() => {
     if (nodeViewMode === "auto") return isMobile ? "grid" : "table";
     return nodeViewMode;
   }, [isMobile, nodeViewMode]);
@@ -338,6 +447,9 @@ export default function NodeFleet({
     let list = [...nodes];
     if (selectedGroup !== "all") {
       list = list.filter((n) => n.group === selectedGroup);
+    }
+    if (selectedRegion) {
+      list = list.filter((n) => (n.region || "??") === selectedRegion);
     }
     const term = searchTerm.trim().toLowerCase();
     if (term) {
@@ -363,86 +475,133 @@ export default function NodeFleet({
       return (a.weight || 0) - (b.weight || 0);
     });
     return list;
-  }, [nodes, searchTerm, selectedGroup, liveData.online, managedThemeSettings.offlineServerPosition]);
+  }, [
+    nodes,
+    searchTerm,
+    selectedGroup,
+    selectedRegion,
+    liveData.online,
+    managedThemeSettings.offlineServerPosition,
+  ]);
+
+  const regionLabel = selectedRegion
+    ? selectedRegion === "??"
+      ? t("mapView.regionUnknown", { defaultValue: t("raceControl.unknown") })
+      : getRegionDisplayName(selectedRegion, regionLang)
+    : null;
 
   return (
-    <div className="space-y-3">
-      <div className="rc-panel rc-panel--flat p-3 flex flex-col sm:flex-row gap-3 sm:items-center">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
+    <section className="space-y-4">
+      {/* Unified 40px Liquid Glass Command Bar */}
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex flex-1 items-center gap-2 min-w-0">
+          <GlassInput
+            size="md"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onValueChange={setSearchTerm}
             placeholder={t("raceControl.searchPlaceholder")}
-            className="pl-9 bg-transparent"
+            clearLabel={t("common.close", { defaultValue: "Clear" })}
+            start={<Search className="size-4 opacity-60" />}
+            className="w-full md:max-w-sm"
+            aria-label={t("raceControl.searchPlaceholder")}
           />
+
+          {selectedRegion && regionLabel ? (
+            <GlassButton
+              size="md"
+              material="tinted"
+              className="bg-[var(--amg-petronas)] text-white gap-1.5 px-3.5"
+              onClick={onClearRegion}
+            >
+              <Flag flag={selectedRegion === "??" ? "UN" : selectedRegion} />
+              <span className="truncate max-w-24">{regionLabel}</span>
+              <X className="size-3.5" />
+            </GlassButton>
+          ) : null}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant={resolvedMode === "large" ? "default" : "outline"}
-            onClick={() => setNodeViewMode("large")}
-          >
-            <LayoutPanelLeft className="h-4 w-4" />
-            {t("raceControl.viewLarge")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={resolvedMode === "grid" ? "default" : "outline"}
-            onClick={() => setNodeViewMode("grid")}
-          >
-            <LayoutGrid className="h-4 w-4" />
-            {t("raceControl.viewCompact")}
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant={resolvedMode === "table" ? "default" : "outline"}
-            onClick={() => setNodeViewMode("table")}
-          >
-            <List className="h-4 w-4" />
-            {t("raceControl.viewList")}
-          </Button>
+
+        <div className="flex items-center justify-between gap-2 sm:justify-end">
+          <span className="rc-mono text-xs text-muted-foreground hidden sm:inline">
+            {filtered.length}/{nodes.length}
+          </span>
+          <GlassTabs<Exclude<NodeViewMode, "auto">>
+            aria-label={t("raceControl.nodeView")}
+            size="md"
+            value={resolvedMode}
+            onValueChange={(next) => setNodeViewMode(next)}
+            highlightClassName="bg-white dark:bg-[#2E2E38]"
+            className="w-full sm:w-auto justify-between sm:justify-start"
+            options={[
+              {
+                value: "large",
+                label: t("raceControl.viewLarge"),
+                icon: <LayoutPanelLeft className="size-3.5" />,
+              },
+              {
+                value: "grid",
+                label: t("raceControl.viewCompact"),
+                icon: <LayoutGrid className="size-3.5" />,
+              },
+              {
+                value: "table",
+                label: t("raceControl.viewList"),
+                icon: <List className="size-3.5" />,
+              },
+            ]}
+          />
         </div>
       </div>
 
+      {/* Group filter pills (horizontally scrollable on mobile, wrapping on desktop, >= 8px gap) */}
       {groups.length > 0 ? (
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+          <GlassButton
             size="sm"
-            variant={selectedGroup === "all" ? "default" : "ghost"}
+            material={selectedGroup === "all" ? "tinted" : "clear"}
+            tint={0.35}
+            className={
+              selectedGroup === "all"
+                ? "bg-[var(--amg-petronas)] text-white"
+                : undefined
+            }
             onClick={() => setSelectedGroup("all")}
           >
             {t("raceControl.allGroups")}
-          </Button>
-          {groups.map((group) => (
-            <Button
-              key={group}
-              type="button"
-              size="sm"
-              variant={selectedGroup === group ? "default" : "ghost"}
-              onClick={() => setSelectedGroup(group)}
-            >
-              {localizeGroupLabel(group, t)}
-            </Button>
-          ))}
+          </GlassButton>
+          {groups.map((group) => {
+            const active = selectedGroup === group;
+            return (
+              <GlassButton
+                key={group}
+                size="sm"
+                material={active ? "tinted" : "clear"}
+                tint={0.35}
+                className={active ? "bg-[var(--amg-petronas)] text-white" : undefined}
+                onClick={() => setSelectedGroup(group)}
+              >
+                {localizeGroupLabel(group, t)}
+              </GlassButton>
+            );
+          })}
         </div>
       ) : null}
 
+      {/* Fleet Display */}
       {filtered.length === 0 ? (
-        <div className="rc-panel rc-panel--flat p-8 text-center text-muted-foreground">
+        <div className="rc-panel rc-view-enter p-10 text-center text-sm text-muted-foreground">
           {t("raceControl.noNodes")}
         </div>
-      ) : resolvedMode === "table" ? (
-        <TimingTower nodes={filtered} liveData={liveData} />
-      ) : resolvedMode === "large" ? (
-        <DossierCards nodes={filtered} liveData={liveData} />
       ) : (
-        <TelemetryCards nodes={filtered} liveData={liveData} />
+        <div key={resolvedMode} className="rc-view-enter">
+          {resolvedMode === "table" ? (
+            <TimingTower nodes={filtered} liveData={liveData} />
+          ) : resolvedMode === "large" ? (
+            <DossierCards nodes={filtered} liveData={liveData} />
+          ) : (
+            <TelemetryCards nodes={filtered} liveData={liveData} />
+          )}
+        </div>
       )}
-    </div>
+    </section>
   );
 }

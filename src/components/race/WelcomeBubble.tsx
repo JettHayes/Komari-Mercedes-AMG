@@ -1,57 +1,124 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  Calendar,
+  Check,
+  Copy,
+  Globe,
+  Laptop,
+  Monitor,
+  Network,
+  Radio,
+  Smartphone,
+  Tablet,
+  X,
+} from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { useTheme } from "@/contexts/ThemeContext";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
+import { toast } from "@/components/liquid-glass/glass-toast";
 
-const LOGO_URL = "/assets/Mercedes-Benz.png";
+const LOGO_URL = "/assets/aperture-logo.png";
 
-function getOperatingSystem(userAgent: string): string {
-  if (/android/i.test(userAgent)) return "Android";
-  if (/iPad|iPhone|iPod/.test(userAgent)) return "iOS";
-  if (/macintosh|mac os x/i.test(userAgent)) return "macOS";
-  if (/windows phone/i.test(userAgent)) return "Windows Phone";
-  if (/windows/i.test(userAgent)) return "Windows";
-  if (/linux/i.test(userAgent)) return "Linux";
-  return "Unknown device";
+type DeviceFormFactor = "mobile" | "tablet" | "desktop";
+
+interface ClientEnvironment {
+  osLabel: string;
+  browser: string;
+  formFactor: DeviceFormFactor;
+  isTouchPrimary: boolean;
 }
 
-function getBrowserName(userAgent: string): string {
-  if (userAgent.includes("Edg")) return "Edge";
-  if (userAgent.includes("Firefox")) return "Firefox";
-  if (userAgent.includes("Chrome")) return "Chrome";
-  if (userAgent.includes("Safari")) return "Safari";
-  return "Unknown browser";
-}
+type NavigatorWithUAData = Navigator & {
+  userAgentData?: {
+    mobile?: boolean;
+    platform?: string;
+    brands?: Array<{ brand: string; version: string }>;
+  };
+};
 
-function OsIcon({ osName }: { osName: string }) {
-  const name = osName.toLowerCase();
-  if (name.includes("windows")) {
-    return (
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
-        <path d="M0 3.45 9.75 2.1v9.45H0V3.45Zm10.95-1.5L24 0v11.4H10.95V1.95ZM0 12.6h9.75v9.45L0 20.7v-8.1Zm10.95 0H24V24l-13.05-1.8v-9.6Z" />
-      </svg>
-    );
+function detectClientEnvironment(
+  t: (key: string, options?: { defaultValue?: string }) => string
+): ClientEnvironment {
+  const nav = navigator as NavigatorWithUAData;
+  const ua = nav.userAgent || "";
+  const uaData = nav.userAgentData;
+  const maxTouch = nav.maxTouchPoints || 0;
+  const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
+  const noHover = window.matchMedia("(hover: none)").matches;
+  const isTouchPrimary = coarsePointer && noHover;
+
+  let browser = "Browser";
+  if (/Edg\//i.test(ua)) browser = "Edge";
+  else if (/MiuiBrowser|XiaoMi/i.test(ua)) browser = "Xiaomi Browser";
+  else if (/Firefox\//i.test(ua)) browser = "Firefox";
+  else if (/OPR\//i.test(ua)) browser = "Opera";
+  else if (/Chrome\//i.test(ua)) browser = "Chrome";
+  else if (/Safari\//i.test(ua)) browser = "Safari";
+
+  const isAndroidUA = /android/i.test(ua) || uaData?.platform === "Android";
+  const isIPhoneUA = /iPhone|iPod/i.test(ua);
+  const isIPadUA = /iPad/i.test(ua) || (/Macintosh/i.test(ua) && maxTouch > 1);
+  const isLinuxDesktopUA = /Linux/i.test(ua) && !isAndroidUA;
+  const isWindowsUA = /Windows/i.test(ua) || uaData?.platform === "Windows";
+  const isMacUA = /Macintosh|Mac OS X/i.test(ua) && !isIPadUA;
+
+  if (isIPhoneUA) {
+    return { osLabel: "iOS", browser, formFactor: "mobile", isTouchPrimary };
   }
-  if (/mac|ios/.test(name)) {
-    return (
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
-        <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.8 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.53 4.08ZM12.03 7.25C11.88 5.02 13.69 3.18 15.77 3c.29 2.58-2.34 4.5-3.74 4.25Z" />
-      </svg>
-    );
+
+  if (isIPadUA) {
+    return { osLabel: "iPadOS", browser, formFactor: "tablet", isTouchPrimary };
   }
-  if (name.includes("android")) {
-    return (
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
-        <path d="m17.6 9.48 1.84-3.18a.62.62 0 0 0-.26-.85.64.64 0 0 0-.83.22l-1.88 3.24a11.43 11.43 0 0 0-8.94 0L5.65 5.67a.64.64 0 0 0-.87-.2.62.62 0 0 0-.22.83L6.4 9.48A10.81 10.81 0 0 0 1 18h22a10.81 10.81 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z" />
-      </svg>
-    );
+
+  if (isAndroidUA) {
+    const isPhone = /Mobile/i.test(ua) || uaData?.mobile === true;
+    return {
+      osLabel: isPhone ? "Android" : "Android Tablet",
+      browser,
+      formFactor: isPhone ? "mobile" : "tablet",
+      isTouchPrimary,
+    };
   }
-  return (
-    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="3" width="20" height="14" rx="2" />
-      <path d="M8 21h8" />
-      <path d="M12 17v4" />
-    </svg>
-  );
+
+  // Android / Xiaomi Pad with Browser PC Mode enabled typically spoofs X11; Linux x86_64
+  // while keeping hardware touch signals (maxTouchPoints > 1, pointer: coarse, hover: none).
+  if (isLinuxDesktopUA && maxTouch > 1 && isTouchPrimary) {
+    return {
+      osLabel: t("raceControl.deviceTabletPc", { defaultValue: "Tablet (Desktop mode)" }),
+      browser,
+      formFactor: "tablet",
+      isTouchPrimary,
+    };
+  }
+
+  if (isWindowsUA) {
+    return {
+      osLabel: isTouchPrimary
+        ? `Windows · ${t("raceControl.deviceTouchDesktop", { defaultValue: "Touch" })}`
+        : "Windows",
+      browser,
+      formFactor: isTouchPrimary ? "tablet" : "desktop",
+      isTouchPrimary,
+    };
+  }
+
+  if (isMacUA) {
+    return { osLabel: "macOS", browser, formFactor: "desktop", isTouchPrimary };
+  }
+
+  if (isLinuxDesktopUA) {
+    return { osLabel: "Linux", browser, formFactor: "desktop", isTouchPrimary };
+  }
+
+  return {
+    osLabel: t("raceControl.unknown", { defaultValue: "Unknown" }),
+    browser,
+    formFactor: isTouchPrimary ? "tablet" : "desktop",
+    isTouchPrimary,
+  };
 }
 
 async function fetchVisitorIp(): Promise<string | null> {
@@ -71,7 +138,7 @@ async function fetchVisitorIp(): Promise<string | null> {
   ];
   for (const [url, parse] of endpoints) {
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      const response = await fetch(url, { signal: AbortSignal.timeout(4500) });
       if (response.ok) {
         const ip = await parse(response);
         if (ip) return ip;
@@ -83,212 +150,290 @@ async function fetchVisitorIp(): Promise<string | null> {
   return null;
 }
 
-function InfoRow({
-  icon,
-  children,
-}: {
-  icon: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <p className="amg-welcome-info">
-      {icon}
-      <span className="data-text">{children}</span>
-    </p>
-  );
-}
+const EASE_SILKY = [0.16, 1, 0.3, 1] as const;
 
 export default function WelcomeBubble() {
-  const [ready, setReady] = useState(false);
-  const [bubbleOpen, setBubbleOpen] = useState(false);
-  const [tabVisible, setTabVisible] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  const [bootOnce, setBootOnce] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [osName, setOsName] = useState("Unknown device");
-  const [browser, setBrowser] = useState("Unknown browser");
-  const [ip, setIp] = useState("Fetching...");
+  const { t, i18n } = useTranslation();
+  const { themeConfig, isThemeLoaded } = useTheme();
+  const prefersReducedMotion = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [env, setEnv] = useState<ClientEnvironment>({
+    osLabel: "—",
+    browser: "—",
+    formFactor: "desktop",
+    isTouchPrimary: false,
+  });
+  const [ip, setIp] = useState("...");
+  const ipFetchedRef = useRef(false);
+  const [copied, setCopied] = useState(false);
   const [dateText, setDateText] = useState("");
-  const [logoFallback, setLogoFallback] = useState(false);
+
+  const enabled = isThemeLoaded && themeConfig.showVisitorBubble;
 
   useEffect(() => {
-    const ua = navigator.userAgent;
-    setOsName(getOperatingSystem(ua));
-    setBrowser(getBrowserName(ua));
-    setDateText(
-      new Date().toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        timeZone: "Asia/Shanghai",
-      }),
-    );
-
-    const timers: number[] = [];
-    timers.push(
-      window.setTimeout(() => {
-        setReady(true);
-        timers.push(
-          window.setTimeout(() => {
-            setBubbleOpen(true);
-            timers.push(
-              window.setTimeout(() => setBootOnce(false), 800),
-            );
-          }, 60),
-        );
-      }, 1200),
-    );
-
-    void fetchVisitorIp().then((value) => {
-      setIp(value || "Unavailable");
-    });
-
-    return () => timers.forEach((id) => window.clearTimeout(id));
+    setMounted(true);
+    setEnv(detectClientEnvironment(t));
+    // Run once on mount for client environment snapshot.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const closeBubble = () => {
-    if (busy || !bubbleOpen) return;
-    setBusy(true);
-    setLeaving(true);
-    setBubbleOpen(false);
-    window.setTimeout(() => {
-      setLeaving(false);
-      setTabVisible(true);
-      setBusy(false);
-    }, 320);
+  useEffect(() => {
+    if (!mounted || !enabled) return;
+
+    // Only auto-open on non-touch wide desktop viewports so phones and PC-mode tablets stay unobstructed.
+    const isDesktopMouse =
+      window.innerWidth >= 1024 &&
+      window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    const timer = window.setTimeout(() => {
+      if (isDesktopMouse) setOpen(true);
+    }, 700);
+
+    if (!ipFetchedRef.current) {
+      ipFetchedRef.current = true;
+      void fetchVisitorIp().then((value) => {
+        setIp(value || "—");
+      });
+    }
+
+    return () => window.clearTimeout(timer);
+  }, [enabled, mounted]);
+
+  useEffect(() => {
+    if (!mounted) return;
+    setEnv(detectClientEnvironment(t));
+    const locale = i18n.language?.replace("_", "-") || undefined;
+    setDateText(
+      new Date().toLocaleDateString(locale, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+      })
+    );
+  }, [i18n.language, mounted, t]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  const handleCopyIp = async () => {
+    if (!ip || ip === "..." || ip === "—") return;
+    try {
+      await navigator.clipboard.writeText(ip);
+      setCopied(true);
+      toast.success(t("raceControl.visitorCopied", { defaultValue: "IP copied" }));
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard blocked */
+    }
   };
 
-  const openBubble = () => {
-    if (busy || bubbleOpen) return;
-    setBusy(true);
-    setTabVisible(false);
-    window.setTimeout(() => {
-      setBootOnce(true);
-      setBubbleOpen(true);
-      window.setTimeout(() => {
-        setBootOnce(false);
-        setBusy(false);
-      }, 720);
-    }, 220);
-  };
+  if (!mounted || !enabled) return null;
 
-  if (!ready) return null;
+  const DeviceIcon =
+    env.formFactor === "mobile"
+      ? Smartphone
+      : env.formFactor === "tablet"
+        ? Tablet
+        : env.osLabel.includes("macOS")
+          ? Laptop
+          : Monitor;
 
-  const bubbleClass = [
-    "amg-welcome-bubble",
-    bubbleOpen ? "show" : "",
-    leaving ? "is-leaving" : "",
-    bootOnce && bubbleOpen ? "is-booting" : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+  const rowInitial = prefersReducedMotion
+    ? { opacity: 0 }
+    : { opacity: 0, transform: "translate3d(0, 5px, 0)" };
+  const rowAnimate = prefersReducedMotion
+    ? { opacity: 1 }
+    : { opacity: 1, transform: "translate3d(0, 0, 0)" };
 
   return (
-    <>
-      <div className={bubbleClass} aria-hidden={!bubbleOpen}>
-        <div className="amg-welcome-header">
-          <div
-            className="amg-welcome-logo"
-            aria-hidden="true"
-            data-logo-fallback={logoFallback ? "true" : undefined}
+    <div className="fixed bottom-4 left-4 z-40 max-w-[calc(100vw-2rem)]">
+      <div className="relative">
+        {/* Keep the Liquid Glass pill mounted so toggling never re-triggers a WebGL DOM snapshot */}
+        <motion.div
+          style={{ transformOrigin: "bottom left" }}
+          initial={false}
+          animate={
+            open
+              ? prefersReducedMotion
+                ? { opacity: 0 }
+                : { opacity: 0, transform: "translate3d(0, 4px, 0) scale(0.9)" }
+              : prefersReducedMotion
+                ? { opacity: 1 }
+                : { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+          }
+          transition={{
+            duration: prefersReducedMotion ? 0.1 : open ? 0.14 : 0.22,
+            delay: prefersReducedMotion ? 0 : open ? 0 : 0.08,
+            ease: EASE_SILKY,
+          }}
+          className={open ? "pointer-events-none select-none" : "pointer-events-auto"}
+          aria-hidden={open}
+        >
+          <GlassButton
+            size="sm"
+            tint={0.4}
+            icon={<Radio className="size-3.5 text-[var(--amg-teal)]" />}
+            iconPosition="start"
+            onClick={() => setOpen(true)}
+            tabIndex={open ? -1 : 0}
+            aria-expanded={open}
+            aria-label={t("raceControl.visitorStatus", { defaultValue: "Visitor Info" })}
+            className={env.isTouchPrimary ? "opacity-90" : undefined}
           >
-            {!logoFallback ? (
-              <img
-                src={LOGO_URL}
-                alt=""
-                referrerPolicy="no-referrer"
-                onError={() => setLogoFallback(true)}
-              />
-            ) : null}
-          </div>
-          <div className="amg-welcome-brand">
-            <p className="amg-welcome-kicker">Mercedes-AMG PETRONAS</p>
-            <h3 className="amg-welcome-title">
-              <span>Control Panel Ready</span>
-              <span className="amg-welcome-subtitle">Race Control theme active</span>
-            </h3>
-          </div>
-          <button
-            className="amg-welcome-close"
-            type="button"
-            title="Close welcome"
-            onClick={closeBubble}
-            disabled={busy}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M18 6 6 18" />
-              <path d="m6 6 12 12" />
-            </svg>
-          </button>
-        </div>
-        <div className="amg-welcome-content">
-          <InfoRow
-            icon={
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M12 2v4" />
-                <path d="M12 18v4" />
-                <path d="M2 12h4" />
-                <path d="M18 12h4" />
-                <circle cx="12" cy="12" r="4" />
-              </svg>
-            }
-          >
-            Welcome back — Race Control is ready
-          </InfoRow>
-          <InfoRow icon={<span id="amg-os-icon"><OsIcon osName={osName} /></span>}>
-            {osName}
-          </InfoRow>
-          <InfoRow
-            icon={
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
-                <path d="M2 12h20" />
-              </svg>
-            }
-          >
-            {browser}
-          </InfoRow>
-          <InfoRow
-            icon={
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <rect x="9" y="2" width="6" height="6" rx="1" />
-                <rect x="2" y="16" width="6" height="6" rx="1" />
-                <rect x="16" y="16" width="6" height="6" rx="1" />
-                <path d="M12 8v4" />
-                <path d="M12 12H5v4" />
-                <path d="M12 12h7v4" />
-              </svg>
-            }
-          >
-            {ip}
-          </InfoRow>
-          <InfoRow
-            icon={
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="10" />
-                <polyline points="12 6 12 12 16 14" />
-              </svg>
-            }
-          >
-            {dateText}
-          </InfoRow>
-        </div>
-      </div>
+            {t("raceControl.visitorStatus", { defaultValue: "Visitor Info" })}
+          </GlassButton>
+        </motion.div>
 
-      <button
-        type="button"
-        className={`amg-collapse-tab${tabVisible ? " visible" : ""}`}
-        onClick={openBubble}
-        disabled={busy}
-        aria-hidden={!tabVisible}
-        tabIndex={tabVisible ? 0 : -1}
-      >
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <polyline points="9 18 15 12 9 6" />
-        </svg>
-        Race Control
-      </button>
-    </>
+        {/* GPU frosted panel marked with data-glass-skip so GlassButton never snapshots card text */}
+        <AnimatePresence initial={false}>
+          {open ? (
+            <motion.div
+              key="visitor-panel"
+              data-glass-skip=""
+              style={{ transformOrigin: "bottom left", willChange: "transform, opacity" }}
+              className="absolute bottom-0 left-0 w-[300px] sm:w-[324px]"
+              initial={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, transform: "translate3d(-2px, 10px, 0) scale(0.93)" }
+              }
+              animate={
+                prefersReducedMotion
+                  ? { opacity: 1 }
+                  : { opacity: 1, transform: "translate3d(0, 0, 0) scale(1)" }
+              }
+              exit={
+                prefersReducedMotion
+                  ? { opacity: 0 }
+                  : { opacity: 0, transform: "translate3d(-2px, 8px, 0) scale(0.94)" }
+              }
+              transition={{
+                duration: prefersReducedMotion ? 0.1 : 0.24,
+                ease: EASE_SILKY,
+              }}
+            >
+              <div className="rc-panel rc-panel--floating rounded-[24px] p-4">
+                <div className="flex items-start justify-between gap-3 pb-3 border-b border-[var(--amg-glass-border)]">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--amg-subtle-surface)]">
+                      <img
+                        src={LOGO_URL}
+                        alt=""
+                        className="size-5 object-contain dark:invert"
+                      />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground truncate">
+                        <span className="rc-live-dot" />
+                        <span className="truncate">
+                          {t("raceControl.visitorReady", { defaultValue: "Connection Status" })}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground truncate">
+                        {t("raceControl.visitorSubtitle", {
+                          defaultValue: "Client network & environment",
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(false)}
+                    aria-label={t("common.close", { defaultValue: "Close" })}
+                    className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full bg-[var(--amg-subtle-surface)] text-muted-foreground transition-[color,transform,background-color] duration-150 hover:text-foreground hover:bg-[var(--amg-focus-row)] active:scale-92"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+
+                <dl className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+                  <motion.div
+                    initial={rowInitial}
+                    animate={rowAnimate}
+                    transition={{
+                      duration: 0.2,
+                      delay: prefersReducedMotion ? 0 : 0.03,
+                      ease: EASE_SILKY,
+                    }}
+                    className="flex items-center gap-1.5 min-w-0 rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-2"
+                  >
+                    <DeviceIcon className="size-3.5 shrink-0 text-[var(--amg-teal)]" />
+                    <dd className="truncate font-medium text-foreground" title={env.osLabel}>
+                      {env.osLabel}
+                    </dd>
+                  </motion.div>
+
+                  <motion.div
+                    initial={rowInitial}
+                    animate={rowAnimate}
+                    transition={{
+                      duration: 0.2,
+                      delay: prefersReducedMotion ? 0 : 0.06,
+                      ease: EASE_SILKY,
+                    }}
+                    className="flex items-center gap-1.5 min-w-0 rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-2"
+                  >
+                    <Globe className="size-3.5 shrink-0 text-[var(--amg-teal)]" />
+                    <dd className="truncate font-medium text-foreground" title={env.browser}>
+                      {env.browser}
+                    </dd>
+                  </motion.div>
+
+                  <motion.div
+                    initial={rowInitial}
+                    animate={rowAnimate}
+                    transition={{
+                      duration: 0.2,
+                      delay: prefersReducedMotion ? 0 : 0.09,
+                      ease: EASE_SILKY,
+                    }}
+                    className="col-span-2"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void handleCopyIp()}
+                      title={t("raceControl.visitorCopyIp", { defaultValue: "Click to copy IP" })}
+                      className="flex w-full items-center justify-between gap-2 rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-2 text-left transition-colors duration-150 hover:bg-[var(--amg-focus-row)] cursor-pointer"
+                    >
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <Network className="size-3.5 shrink-0 text-[var(--amg-teal)]" />
+                        <span className="rc-mono truncate text-foreground/90">{ip}</span>
+                      </span>
+                      {ip !== "..." && ip !== "—" ? (
+                        copied ? (
+                          <Check className="size-3.5 shrink-0 text-[var(--amg-ok)]" />
+                        ) : (
+                          <Copy className="size-3 shrink-0 text-muted-foreground" />
+                        )
+                      ) : null}
+                    </button>
+                  </motion.div>
+
+                  <motion.div
+                    initial={rowInitial}
+                    animate={rowAnimate}
+                    transition={{
+                      duration: 0.2,
+                      delay: prefersReducedMotion ? 0 : 0.12,
+                      ease: EASE_SILKY,
+                    }}
+                    className="col-span-2 flex items-center gap-1.5 min-w-0 px-1 pt-0.5 text-muted-foreground"
+                  >
+                    <Calendar className="size-3.5 shrink-0 text-[var(--amg-teal)]" />
+                    <dd className="truncate">{dateText}</dd>
+                  </motion.div>
+                </dl>
+              </div>
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
+      </div>
+    </div>
   );
 }

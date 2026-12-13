@@ -17,6 +17,8 @@ export type NodeBasicInfo = {
   arch: string;
   /** CPU核心数 */
   cpu_cores: number;
+  /** 物理核心数 */
+  cpu_physical_cores?: number;
   /** 操作系统 */
   os: string;
   /** 内核版本 */
@@ -40,6 +42,8 @@ export type NodeBasicInfo = {
   tags: string;
   /** 账单周期（天）*/
   billing_cycle: number;
+  /** 自动续费 */
+  auto_renewal?: boolean;
   /** 货币 */
   currency: string;
   /** 分组 */
@@ -117,7 +121,7 @@ export const NodeListProvider: React.FC<{ children: React.ReactNode }> = ({
     setIsLoading(true);
 
     const timeout = new Promise<never>((_, reject) =>
-      window.setTimeout(() => reject(new Error("RPC timeout")), 3500),
+      window.setTimeout(() => reject(new Error("RPC timeout")), 8000),
     );
 
     Promise.race([call<{ uuid?: string }, Record<string, any>>("common:getNodes"), timeout])
@@ -133,6 +137,10 @@ export const NodeListProvider: React.FC<{ children: React.ReactNode }> = ({
           virtualization: n.virtualization,
           arch: n.arch,
           cpu_cores: n.cpu_cores,
+          cpu_physical_cores:
+            typeof n.cpu_physical_cores === "number" && n.cpu_physical_cores > 0
+              ? n.cpu_physical_cores
+              : undefined,
           os: n.os,
           kernel_version: n.kernel_version,
           gpu_name: n.gpu_name,
@@ -145,6 +153,7 @@ export const NodeListProvider: React.FC<{ children: React.ReactNode }> = ({
           price: n.price ?? 0,
           tags: n.tags ?? "",
           billing_cycle: n.billing_cycle ?? 0,
+          auto_renewal: Boolean(n.auto_renewal),
           currency: n.currency ?? "",
           group: n.group ?? "",
           traffic_limit: normalizeTrafficLimit(n.traffic_limit),

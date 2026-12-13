@@ -63,7 +63,7 @@ export function liveDataToRecords(
     swap: data.swap.used ?? 0,
     swap_total: 0,
     load: data.load.load1 ?? 0,
-    temp: 0,
+    temp: data.temp ?? 0,
     disk: data.disk.used ?? 0,
     disk_total: 0,
     net_in: data.network?.down ?? 0,

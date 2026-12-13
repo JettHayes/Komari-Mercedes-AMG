@@ -1,23 +1,25 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { ThemeProvider as NextThemesProvider } from "next-themes"
-import { ThemeProvider } from "@/contexts/ThemeContext"
-import { RPC2Provider } from "@/contexts/RPC2Context"
-import { PublicInfoProvider } from "@/contexts/PublicInfoContext"
-import { NodeListProvider } from "@/contexts/NodeListContext"
-import { LiveDataProvider } from "@/contexts/LiveDataContext"
-import { Toaster } from "@/components/ui/sonner"
-import { OfflineIndicator } from "@/components/OfflineIndicator"
-import { PWAInstallPrompt } from "@/components/PWAInstallPrompt"
-import { PWAUpdatePrompt } from "@/components/PWAUpdatePrompt"
-import i18n, { detectClientLanguage } from "@/i18n/config"
+import * as React from "react";
+import { ThemeProvider as NextThemesProvider } from "next-themes";
+import { ThemeProvider } from "@/contexts/ThemeContext";
+import { RPC2Provider } from "@/contexts/RPC2Context";
+import { PublicInfoProvider } from "@/contexts/PublicInfoContext";
+import { NodeListProvider } from "@/contexts/NodeListContext";
+import { LiveDataProvider } from "@/contexts/LiveDataContext";
+import { GlassToaster } from "@/components/liquid-glass/glass-toast";
+import { setGlassTempo } from "@/components/liquid-glass/engine";
+import { OfflineIndicator } from "@/components/OfflineIndicator";
+import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
+import { PWAUpdatePrompt } from "@/components/PWAUpdatePrompt";
+import i18n, { detectExplicitLanguage } from "@/i18n/config";
 
-function I18nClientLanguageSync() {
+function ClientBootSync() {
   React.useEffect(() => {
-    const detectedLanguage = detectClientLanguage();
-    if (i18n.language !== detectedLanguage) {
-      void i18n.changeLanguage(detectedLanguage);
+    setGlassTempo("quick");
+    const explicitLanguage = detectExplicitLanguage();
+    if (explicitLanguage && i18n.language !== explicitLanguage) {
+      void i18n.changeLanguage(explicitLanguage);
     }
   }, []);
 
@@ -28,19 +30,19 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="light"
+      defaultTheme="dark"
       storageKey="komari-next-theme"
       enableSystem={false}
       disableTransitionOnChange
     >
-      <I18nClientLanguageSync />
+      <ClientBootSync />
       <ThemeProvider>
         <RPC2Provider>
           <PublicInfoProvider>
             <NodeListProvider>
               <LiveDataProvider>
                 {children}
-                <Toaster />
+                <GlassToaster side="top" align="end" gather={false} />
                 <OfflineIndicator />
                 <PWAInstallPrompt />
                 <PWAUpdatePrompt />
@@ -50,5 +52,5 @@ export function Providers({ children }: { children: React.ReactNode }) {
         </RPC2Provider>
       </ThemeProvider>
     </NextThemesProvider>
-  )
+  );
 }

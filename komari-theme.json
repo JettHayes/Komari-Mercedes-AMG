@@ -1,16 +1,17 @@
 {
-    "name": "Komari Mercedes-AMG",
-    "short": "amg-race-control",
-    "description": "Mercedes-AMG PETRONAS F1 Race Control 风格的 Komari 监控主题 / Mercedes-AMG PETRONAS F1 Race Control theme for Komari Monitor",
-    "version": "1.1.0",
+    "name": "镜界 · Aperture",
+    "short": "aperture",
+    "description": "镜界 · Aperture — 液态玻璃与深浅双空间风格的 Komari 节点监控主题 / Aperture — Liquid Glass & Spatial Dual-Theme for Komari Monitor",
+    "version": "2.0.0",
     "author": "Jett Hayes",
-    "url": "https://github.com/JettHayes/Komari-Mercedes-AMG",
+    "url": "https://github.com/JettHayes/komari-aperture",
     "preview": "dist/assets/theme-preview.png",
     "configuration": {
         "type": "managed",
         "icon": "Palette",
         "name": {
             "zh-CN": "主题设置",
+            "zh-TW": "主題設定",
             "en": "Theme Settings"
         },
         "data": [
@@ -18,41 +19,23 @@
                 "type": "title",
                 "name": {
                     "zh-CN": "基础设置",
+                    "zh-TW": "基礎設定",
                     "en": "General"
                 }
             },
             {
-                "key": "showRamDiskTotal",
-                "type": "switch",
+                "key": "brandTitle",
+                "type": "string",
                 "name": {
-                    "zh-CN": "显示总内存和磁盘",
-                    "zh-TW": "顯示總記憶體和磁碟",
-                    "en": "Show Total RAM and Disk"
+                    "zh-CN": "自定义品牌名称",
+                    "zh-TW": "自訂品牌名稱",
+                    "en": "Custom Brand Name"
                 },
-                "default": true
-            },
-            {
-                "key": "nodeViewMode",
-                "type": "select",
-                "name": {
-                    "zh-CN": "默认节点视图",
-                    "en": "Default Node View"
-                },
-                "options": "large,grid,table,auto",
-                "default": "large"
-            },
-            {
-                "key": "offlineServerPosition",
-                "type": "select",
-                "name": {
-                    "zh-CN": "离线节点位置",
-                    "en": "Offline Server Position"
-                },
-                "options": "First,Keep,Last",
-                "default": "Last",
+                "default": "",
                 "help": {
-                    "zh-CN": "First：离线靠前；Keep：严格按后台权重；Last：离线靠后（默认，与官方主题一致）",
-                    "en": "First: offline first; Keep: weight only; Last: offline last (default, matches official theme)"
+                    "zh-CN": "留空优先使用 Komari 站点名称；若站点名称也为空，则显示 镜界 · Aperture",
+                    "zh-TW": "留空優先使用 Komari 站點名稱；若站點名稱也為空，則顯示 鏡界 · Aperture",
+                    "en": "Leave blank to use Komari site name, falling back to 镜界 · Aperture"
                 }
             },
             {
@@ -60,26 +43,160 @@
                 "type": "select",
                 "name": {
                     "zh-CN": "默认外观",
+                    "zh-TW": "預設外觀",
                     "en": "Default Appearance"
                 },
-                "options": "light,dark",
-                "default": "dark"
+                "options": "dark,light,system",
+                "default": "dark",
+                "help": {
+                    "zh-CN": "dark：深色毛玻璃；light：浅色画廊；system：自动跟随访客系统深浅色",
+                    "zh-TW": "dark：深色毛玻璃；light：淺色畫廊；system：自動跟隨訪客系統深淺色",
+                    "en": "dark: dark glass; light: spatial light gallery; system: follow visitor OS preference"
+                }
             },
             {
                 "key": "language",
                 "type": "select",
                 "name": {
                     "zh-CN": "默认语言",
+                    "zh-TW": "預設語言",
                     "en": "Default Language"
                 },
-                "options": "auto,en,zh-CN,zh-TW",
-                "default": "zh-CN"
+                "options": "auto,zh-CN,zh-TW,en",
+                "default": "zh-CN",
+                "help": {
+                    "zh-CN": "auto：按访客浏览器语言自动匹配；其余选项为全站默认语言",
+                    "zh-TW": "auto：依訪客瀏覽器語言自動匹配；其餘選項為全站預設語言",
+                    "en": "auto: detect from visitor browser language; others set a fixed default locale"
+                }
+            },
+            {
+                "key": "nodeViewMode",
+                "type": "select",
+                "name": {
+                    "zh-CN": "默认节点视图",
+                    "zh-TW": "預設節點檢視",
+                    "en": "Default Node View"
+                },
+                "options": "large,grid,table,auto",
+                "default": "large",
+                "help": {
+                    "zh-CN": "large：大卡片；grid：小卡片；table：列表；auto：手机端小卡片、桌面端列表",
+                    "zh-TW": "large：大卡片；grid：小卡片；table：列表；auto：手機端小卡片、桌面端列表",
+                    "en": "large: detailed cards; grid: compact cards; table: list; auto: grid on mobile, table on desktop"
+                }
+            },
+            {
+                "key": "offlineServerPosition",
+                "type": "select",
+                "name": {
+                    "zh-CN": "离线节点位置",
+                    "zh-TW": "離線節點位置",
+                    "en": "Offline Server Position"
+                },
+                "options": "First,Keep,Last",
+                "default": "Last",
+                "help": {
+                    "zh-CN": "First：离线靠前；Keep：严格按后台权重；Last：离线靠后（默认，与官方主题一致）",
+                    "zh-TW": "First：離線靠前；Keep：嚴格依後台權重；Last：離線靠後（預設，與官方主題一致）",
+                    "en": "First: offline first; Keep: weight only; Last: offline last (default, matches official theme)"
+                }
+            },
+            {
+                "key": "showRamDiskTotal",
+                "type": "switch",
+                "name": {
+                    "zh-CN": "大卡片显示总内存和磁盘",
+                    "zh-TW": "大卡片顯示總記憶體與磁碟",
+                    "en": "Show Total RAM & Disk on Large Cards"
+                },
+                "default": true,
+                "help": {
+                    "zh-CN": "开启后在大卡片圆环下方显示「已用 / 总量」，关闭仅显示已用量",
+                    "zh-TW": "開啟後在大卡片圓環下方顯示「已用 / 總量」，關閉僅顯示已用量",
+                    "en": "Shows used / capacity under ring gauges in Large card view"
+                }
             },
             {
                 "type": "title",
                 "name": {
-                    "zh-CN": "概览模块",
-                    "en": "Overview Modules"
+                    "zh-CN": "背景与壁纸",
+                    "zh-TW": "背景與桌布",
+                    "en": "Backdrop & Wallpaper"
+                }
+            },
+            {
+                "key": "customWallpaper",
+                "type": "string",
+                "name": {
+                    "zh-CN": "自定义背景图 URL",
+                    "zh-TW": "自訂背景圖 URL",
+                    "en": "Custom Wallpaper URL"
+                },
+                "default": "",
+                "help": {
+                    "zh-CN": "填写图片直链（支持相对路径或 HTTPS 地址），留空则使用内置镜界光学壁纸",
+                    "zh-TW": "填寫圖片直連（支援相對路徑或 HTTPS 位址），留空則使用內建鏡界光學桌布",
+                    "en": "Direct image URL or relative path; leave blank to use built-in Aperture optical backdrop"
+                }
+            },
+            {
+                "key": "wallpaperIntensity",
+                "type": "select",
+                "name": {
+                    "zh-CN": "背景图显影风格",
+                    "zh-TW": "背景圖顯影風格",
+                    "en": "Wallpaper Visibility"
+                },
+                "options": "off,subtle,balanced,vivid",
+                "default": "balanced",
+                "help": {
+                    "zh-CN": "off：关闭壁纸仅保留氛围光；subtle：柔和隐约；balanced：适中均衡（默认）；vivid：清晰鲜明",
+                    "zh-TW": "off：關閉桌布僅保留氛圍光；subtle：柔和隱約；balanced：適中均衡（預設）；vivid：清晰鮮明",
+                    "en": "off: ambient glow only; subtle: soft tint; balanced: default; vivid: clearer wallpaper"
+                }
+            },
+            {
+                "type": "title",
+                "name": {
+                    "zh-CN": "概览与浮窗",
+                    "zh-TW": "概覽與浮窗",
+                    "en": "Overview & Widgets"
+                }
+            },
+            {
+                "key": "statusCardsVisibility.fleetKpi",
+                "type": "switch",
+                "name": {
+                    "zh-CN": "显示集群概览",
+                    "zh-TW": "顯示叢集概覽",
+                    "en": "Show Cluster Overview"
+                },
+                "default": true
+            },
+            {
+                "key": "statusCardsVisibility.map",
+                "type": "switch",
+                "name": {
+                    "zh-CN": "显示全球节点 3D 地球",
+                    "zh-TW": "顯示全球節點 3D 地球",
+                    "en": "Show 3D Global Map"
+                },
+                "default": true
+            },
+            {
+                "key": "globeAutoRotate",
+                "type": "switch",
+                "name": {
+                    "zh-CN": "3D 地球默认自动旋转",
+                    "zh-TW": "3D 地球預設自動旋轉",
+                    "en": "Auto-rotate 3D Globe by Default"
+                },
+                "default": true,
+                "help": {
+                    "zh-CN": "关闭后进入页面地球保持静止，访客仍可手动拖拽或点击按钮开启旋转",
+                    "zh-TW": "關閉後進入頁面地球保持靜止，訪客仍可手動拖曳或點擊按鈕開啟旋轉",
+                    "en": "When disabled, the globe starts stationary until dragged or toggled"
                 }
             },
             {
@@ -87,16 +204,8 @@
                 "type": "switch",
                 "name": {
                     "zh-CN": "显示系统时间",
+                    "zh-TW": "顯示系統時間",
                     "en": "Show System Time"
-                },
-                "default": true
-            },
-            {
-                "key": "statusCardsVisibility.fleetKpi",
-                "type": "switch",
-                "name": {
-                    "zh-CN": "显示集群 KPI",
-                    "en": "Show Fleet KPI"
                 },
                 "default": true
             },
@@ -105,6 +214,7 @@
                 "type": "switch",
                 "name": {
                     "zh-CN": "显示告警面板",
+                    "zh-TW": "顯示告警面板",
                     "en": "Show Alerts"
                 },
                 "default": true
@@ -114,16 +224,8 @@
                 "type": "switch",
                 "name": {
                     "zh-CN": "显示网速趋势",
-                    "en": "Show Network Pace"
-                },
-                "default": true
-            },
-            {
-                "key": "statusCardsVisibility.map",
-                "type": "switch",
-                "name": {
-                    "zh-CN": "显示地图",
-                    "en": "Show Map View"
+                    "zh-TW": "顯示網速趨勢",
+                    "en": "Show Network Speed"
                 },
                 "default": true
             },
@@ -132,9 +234,40 @@
                 "type": "switch",
                 "name": {
                     "zh-CN": "显示地区分布",
+                    "zh-TW": "顯示地區分布",
                     "en": "Show Region Overview"
                 },
                 "default": true
+            },
+            {
+                "key": "showVisitorBubble",
+                "type": "switch",
+                "name": {
+                    "zh-CN": "显示左下角访客信息浮窗",
+                    "zh-TW": "顯示左下角訪客資訊浮窗",
+                    "en": "Show Visitor Info Widget"
+                },
+                "default": true,
+                "help": {
+                    "zh-CN": "浮窗会请求外部接口获取访客公网 IP；纯内网或极简页面建议关闭",
+                    "zh-TW": "浮窗會請求外部介面取得訪客公網 IP；純內網或極簡頁面建議關閉",
+                    "en": "Queries external IP APIs for visitor status; disable for air-gapped or minimal setups"
+                }
+            },
+            {
+                "key": "showLiveLatency",
+                "type": "switch",
+                "name": {
+                    "zh-CN": "详情页显示实时链路延迟卡",
+                    "zh-TW": "詳情頁顯示即時鏈路延遲卡",
+                    "en": "Show Live Latency Card on Details Page"
+                },
+                "default": true,
+                "help": {
+                    "zh-CN": "在单节点详情页顶部展示各监测线路的实时延迟与丢包（无延迟任务时自动隐藏）",
+                    "zh-TW": "在單節點詳情頁頂部展示各監測線路的即時延遲與丟包（無延遲任務時自動隱藏）",
+                    "en": "Shows real-time carrier latency and packet loss cards at the top of node details"
+                }
             },
             {
                 "type": "title",
@@ -149,18 +282,45 @@
                 "type": "switch",
                 "name": {
                     "zh-CN": "向游客显示价格",
+                    "zh-TW": "向訪客顯示價格",
                     "en": "Show Prices to Guests"
                 },
-                "default": true
+                "default": true,
+                "help": {
+                    "zh-CN": "关闭后对未登录游客隐藏价格与残值计算器，管理员登录后始终可见",
+                    "zh-TW": "關閉後對未登入訪客隱藏價格與殘值計算器，管理員登入後始終可見",
+                    "en": "Hides node pricing and remaining-value calculator from guests; always visible to admins"
+                }
             },
             {
                 "key": "guestDisplay.showExpiredAt",
                 "type": "switch",
                 "name": {
                     "zh-CN": "向游客显示到期时间",
+                    "zh-TW": "向訪客顯示到期時間",
                     "en": "Show Expiration to Guests"
                 },
-                "default": true
+                "default": true,
+                "help": {
+                    "zh-CN": "关闭后对未登录游客隐藏到期状态，管理员登录后始终可见",
+                    "zh-TW": "關閉後對未登入訪客隱藏到期狀態，管理員登入後始終可見",
+                    "en": "Hides expiration status from guests; always visible to admins"
+                }
+            },
+            {
+                "key": "guestDisplay.showNodeIp",
+                "type": "switch",
+                "name": {
+                    "zh-CN": "向游客显示节点 IP",
+                    "zh-TW": "向訪客顯示節點 IP",
+                    "en": "Show Node IP to Guests"
+                },
+                "default": false,
+                "help": {
+                    "zh-CN": "若后端下发了 IPv4/IPv6 字段，关闭后仅管理员登录后可在详情页查看",
+                    "zh-TW": "若後端下發了 IPv4/IPv6 欄位，關閉後僅管理員登入後可在詳情頁查看",
+                    "en": "Controls whether backend-provided IPv4/IPv6 addresses appear on details page for guests"
+                }
             }
         ]
     }

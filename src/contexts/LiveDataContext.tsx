@@ -53,7 +53,7 @@ export const LiveDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const result: Record<string, any> = await Promise.race([
           call("common:getNodesLatestStatus"),
           new Promise<never>((_, reject) =>
-            window.setTimeout(() => reject(new Error("RPC timeout")), 3500),
+            window.setTimeout(() => reject(new Error("RPC timeout")), 8000),
           ),
         ]);
 
@@ -91,6 +91,8 @@ export const LiveDataProvider: React.FC<{ children: React.ReactNode }> = ({ chil
               tcp: rec.connections ?? 0,
               udp: rec.connections_udp ?? 0,
             },
+            temp: typeof rec.temp === "number" ? rec.temp : undefined,
+            ping: rec.ping && typeof rec.ping === "object" ? rec.ping : undefined,
             gpu:
               rec.gpu !== undefined
                 ? { count: 0, average_usage: rec.gpu, detailed_info: [] }

@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useLiveData } from "@/contexts/LiveDataContext";
 import { useTranslation } from "react-i18next";
-import { Card, CardContent } from "@/components/ui/card";
-import { SegmentedControl, SegmentedControlItem } from "@/components/ui/segmented-control";
+import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { formatBytes } from "@/utils/unitHelper";
 import { useNodeList } from "@/contexts/NodeListContext";
 import fillMissingTimePoints, { type RecordFormat } from "@/utils/RecordHelper";
@@ -33,6 +32,7 @@ type LoadChartProps = {
 
 const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
   const { t } = useTranslation();
+  const uid = useId().replace(/:/g, "");
   const { live_data: all_live_data } = useLiveData();
   const { nodeList } = useNodeList();
   const { publicInfo } = usePublicInfo();
@@ -42,64 +42,57 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const presetViews = [
-    { label: t("chart.hours", { count: 4 }), value: "hours-4", hours: 4 },
-    { label: t("chart.days", { count: 1 }), value: "hours-24", hours: 24 },
-    { label: t("chart.days", { count: 7 }), value: "hours-168", hours: 168 },
-    { label: t("chart.days", { count: 30 }), value: "hours-720", hours: 720 },
-  ];
-  const avaliableView: { label: string; value: string; hours?: number }[] = [
-    { label: t("common.real_time"), value: "real-time" },
-  ];
-  
-  if (
-    typeof max_record_preserve_time === "number" &&
-    max_record_preserve_time > 0
-  ) {
-    for (const v of presetViews) {
-      if (max_record_preserve_time >= v.hours) {
-        avaliableView.push({ label: v.label, value: v.value, hours: v.hours });
+  const presetViews = useMemo(
+    () => [
+      { label: t("chart.hours", { count: 4 }), value: "hours-4", hours: 4 },
+      { label: t("chart.days", { count: 1 }), value: "hours-24", hours: 24 },
+      { label: t("chart.days", { count: 7 }), value: "hours-168", hours: 168 },
+      { label: t("chart.days", { count: 30 }), value: "hours-720", hours: 720 },
+    ],
+    [t]
+  );
+
+  const availableViews = useMemo(() => {
+    const views: { label: string; value: string; hours?: number }[] = [
+      { label: t("common.real_time"), value: "real-time" },
+    ];
+
+    if (typeof max_record_preserve_time === "number" && max_record_preserve_time > 0) {
+      for (const v of presetViews) {
+        if (max_record_preserve_time >= v.hours) {
+          views.push({ label: v.label, value: v.value, hours: v.hours });
+        }
+      }
+      const maxPreset = presetViews[presetViews.length - 1];
+      const shouldAddDynamic =
+        max_record_preserve_time > maxPreset.hours ||
+        (max_record_preserve_time > 4 &&
+          !presetViews.some((v) => v.hours === max_record_preserve_time));
+
+      if (shouldAddDynamic) {
+        const dynamicLabel =
+          max_record_preserve_time % 24 === 0
+            ? `${t("chart.days", { count: Math.floor(max_record_preserve_time / 24) })}`
+            : `${t("chart.hours", { count: max_record_preserve_time })}`;
+        views.push({
+          label: dynamicLabel,
+          value: `hours-${max_record_preserve_time}`,
+          hours: max_record_preserve_time,
+        });
       }
     }
-    const maxPreset = presetViews[presetViews.length - 1];
-    if (max_record_preserve_time > maxPreset.hours) {
-      const dynamicLabel =
-        max_record_preserve_time % 24 === 0
-          ? `${t("chart.days", {
-              count: Math.floor(max_record_preserve_time / 24),
-            })}`
-          : `${t("chart.hours", { count: max_record_preserve_time })}`;
-      avaliableView.push({
-        label: dynamicLabel,
-        value: `hours-${max_record_preserve_time}`,
-        hours: max_record_preserve_time,
-      });
-    } else if (
-      max_record_preserve_time > 4 &&
-      !presetViews.some((v) => v.hours === max_record_preserve_time)
-    ) {
-      const dynamicLabel =
-        max_record_preserve_time % 24 === 0
-          ? `${t("chart.days", {
-              count: Math.floor(max_record_preserve_time / 24),
-            })}`
-          : `${t("chart.hours", { count: max_record_preserve_time })}`;
-      avaliableView.push({
-        label: dynamicLabel,
-        value: `hours-${max_record_preserve_time}`,
-        hours: max_record_preserve_time,
-      });
-    }
-  }
+
+    return views;
+  }, [max_record_preserve_time, presetViews, t]);
 
   useEffect(() => {
-    if (avaliableView.length > 0) {
-      setHoursView(avaliableView[0].value);
+    if (availableViews.length > 0) {
+      setHoursView(availableViews[0].value);
     }
-  }, [max_record_preserve_time]);
+  }, [max_record_preserve_time, availableViews]);
 
   useEffect(() => {
-    const selected = avaliableView.find((v) => v.value === hoursView);
+    const selected = availableViews.find((v) => v.value === hoursView);
     if (!uuid) return;
     if (!selected || !selected.hours) {
       setRemoteData(null);
@@ -124,7 +117,7 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
           for (const deviceIndex in gpuDevices) {
             const device = gpuDevices[deviceIndex];
             const gpuRecord = device.records?.find(
-              (gr: any) =>
+              (gr: { time: string }) =>
                 new Date(gr.time).getTime() === new Date(record.time).getTime()
             );
 
@@ -136,7 +129,8 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
                 device_index: gpuRecord.device_index,
                 device_name: gpuRecord.device_name,
                 mem_total: gpuRecord.mem_total,
-                mem_used: gpuRecord.mem_used,});
+                mem_used: gpuRecord.mem_used,
+              });
             }
           }
 
@@ -157,25 +151,43 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
         setError(err.message || "Error");
         setLoading(false);
       });
-  }, [hoursView, uuid]);
+  }, [hoursView, uuid, availableViews]);
 
-  const colors = ["#F38181", "#FCE38A", "#EAFFD0", "#95E1D3"];
+  const colors = ["#00A8A0", "#38BDF8", "#A78BFA", "#27F4D2"];
   const primaryColor = colors[0];
   const secondaryColor = colors[1];
-  const cn = "w-full max-w-full md:max-w-72 md:min-w-72 flex flex-col h-full gap-4";
-  const chartMargin = {
-    top: 0,
-    right: 16,
-    bottom: 0,
-    left: 16,
-  };
+  const chartMargin = { top: 6, right: 12, bottom: 0, left: 12 };
   const live_data = all_live_data?.data?.data[uuid ?? ""];
-  const timeFormatter = (value: any, index: number) => {
+  const node = nodeList?.find((n) => n.uuid === uuid);
+
+  const minute = 60;
+  const hour = minute * 60;
+  const MAX_REALTIME_POINTS = 30 * 5;
+  const isRealtime = hoursView === "real-time";
+  const realtimeData = Array.isArray(data) ? data.slice(-MAX_REALTIME_POINTS) : data;
+
+  const chartData = isRealtime
+    ? realtimeData
+    : hoursView === presetViews[0].value
+      ? fillMissingTimePoints(remoteData ?? [], minute, hour * 4, minute * 2)
+      : (() => {
+          const selectedHours =
+            presetViews.find((v) => v.value === hoursView)?.hours ||
+            availableViews.find((v) => v.value === hoursView)?.hours ||
+            24;
+          const interval = selectedHours > 120 ? hour : minute * 15;
+          const maxGap = interval * 2;
+          return fillMissingTimePoints(
+            remoteData ?? [],
+            interval,
+            hour * selectedHours,
+            maxGap
+          );
+        })();
+
+  const timeFormatter = (value: string, index: number) => {
     if (index === 0 || index === chartData.length - 1) {
-      if (
-        presetViews[0].value === hoursView ||
-        hoursView === "real-time"
-      ) {
+      if (presetViews[0].value === hoursView || hoursView === "real-time") {
         return new Date(value).toLocaleTimeString([], {
           hour: "2-digit",
           minute: "2-digit",
@@ -188,8 +200,8 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
     }
     return "";
   };
-  const node = nodeList?.find((n) => n.uuid === uuid);
-  const lableFormatter = (value: any) => {
+
+  const labelFormatter = (value: string) => {
     const date = new Date(value);
     if (hoursView === "real-time") {
       return date.toLocaleTimeString([], {
@@ -200,105 +212,77 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
     }
     return date.toLocaleString([], {
       month: "2-digit",
-      day: "2-digit",hour: "2-digit",
-      minute: "2-digit",});
-  };
-  const percentageFormatter = (value: number) => {
-    return `${value.toFixed(2)}%`;
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
   };
 
-  const ChartTitle = (text: string, rightText: React.ReactNode) => {
-    return (
-      <div className="flex justify-between items-start mb-2 h-[80px]">
-        <div className="flex flex-col justify-center gap-1">
-             <label className="text-xl font-bold">{text}</label>
-        </div>
-        <div className="flex items-center gap-2 h-full">
-            <div className="text-sm text-muted-foreground text-right">{rightText}</div>
-        </div>
+  const percentageFormatter = (value: number) => `${value.toFixed(2)}%`;
+
+  const renderHeader = (title: string, rightText: React.ReactNode) => (
+    <div className="flex items-start justify-between gap-3 pb-1 min-h-[38px]">
+      <h3 className="text-sm font-semibold tracking-tight text-foreground">{title}</h3>
+      <div className="rc-mono text-xs text-muted-foreground text-right leading-snug shrink-0">
+        {rightText}
       </div>
-    );
-  };
-
-  const minute = 60;
-  const hour = minute * 60;
-  const MAX_REALTIME_POINTS = 30 * 5;
-  const isRealtime = hoursView === "real-time";
-  const realtimeData = Array.isArray(data)
-    ? data.slice(-MAX_REALTIME_POINTS)
-    : data;
-
-  const chartData = isRealtime
-    ? realtimeData
-    : hoursView === presetViews[0].value
-    ? fillMissingTimePoints(remoteData ?? [], minute, hour * 4, minute * 2)
-    : (() => {
-        const selectedHours =
-          presetViews.find((v) => v.value === hoursView)?.hours ||
-          avaliableView.find((v) => v.value === hoursView)?.hours ||
-          24;
-        const interval = selectedHours > 120 ? hour : minute * 15;
-        const maxGap = interval * 2;
-        return fillMissingTimePoints(
-          remoteData ?? [],
-          interval,
-          hour * selectedHours,
-          maxGap
-        );
-      })();
+    </div>
+  );
 
   return (
-    <div className="flex flex-col items-center gap-4 w-full max-w-screen">
-      <div className="w-full overflow-x-auto px-2">
+    <div className="flex flex-col items-center gap-4 w-full max-w-full">
+      <div className="w-full overflow-x-auto pb-1">
         <div className="w-max mx-auto">
-          <SegmentedControl value={hoursView} onValueChange={setHoursView}>
-            {avaliableView.map((view) => (
-              <SegmentedControlItem key={view.value}
-                value={view.value}
-                className="capitalize"
-              >
-                {view.label}
-              </SegmentedControlItem>
-            ))}
-          </SegmentedControl>
+          <GlassTabs
+            aria-label={t("nodeCard.load")}
+            size="sm"
+            value={hoursView}
+            onValueChange={setHoursView}
+            highlightClassName="bg-white dark:bg-[#2E2E38]"
+            options={availableViews.map((view) => ({
+              value: view.value,
+              label: view.label,
+            }))}
+          />
         </div>
       </div>
-      {loading && (
-        <div style={{ textAlign: "center", width: "100%" }}>
+
+      {loading ? (
+        <div className="w-full text-center">
           <Loading />
         </div>
-      )}
-      {error && (
-        <div style={{ color: "red", textAlign: "center", width: "100%" }}>
+      ) : null}
+
+      {error ? (
+        <div className="w-full text-center text-xs font-medium text-[var(--amg-crit)]">
           {error}
         </div>
-      )}
-      <div
-        className="gap-4 grid w-full justify-items-center mx-auto max-w-full"
-        style={{
-          gridTemplateColumns: "repeat(auto-fit, minmax(288px, 1fr))",
-        }}
-      >
-        {/* CPU */}
-        <Card className={cn}>
-          <CardContent className="p-4">
-          {ChartTitle(
-            "CPU",
-            live_data?.cpu?.usage ? `${live_data.cpu.usage.toFixed(2)}%` : "-"
+      ) : null}
+
+      <div className="grid w-full grid-cols-1 md:grid-cols-2 gap-3.5">
+        {/* 1. CPU */}
+        <div className="rc-subpanel p-3.5 sm:p-4 flex flex-col gap-2 min-w-0">
+          {renderHeader(
+            t("raceControl.cpu"),
+            live_data?.cpu?.usage !== undefined ? `${live_data.cpu.usage.toFixed(2)}%` : "—"
           )}
           <ChartContainer
             config={{
-              cpu: {
-                label: "CPU",
-                color: primaryColor,
-              },
+              cpu: { label: t("raceControl.cpu"), color: primaryColor },
             }}
           >
             <AreaChart data={chartData} accessibilityLayer margin={chartMargin}>
-              <CartesianGrid vertical={false} />
+              <defs>
+                <linearGradient id={`cpu-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={primaryColor} stopOpacity={0.32} />
+                  <stop offset="100%" stopColor={primaryColor} stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.35} />
               <XAxis
                 dataKey="time"
                 tickLine={false}
+                axisLine={false}
                 tickFormatter={timeFormatter}
                 interval={0}
               />
@@ -306,83 +290,85 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
                 tickLine={false}
                 axisLine={false}
                 domain={[0, 100]}
-                tickFormatter={(value) =>
-                  `${value}%`
-                }
+                tickFormatter={(value) => `${value}%`}
                 orientation="left"
                 type="number"
-                tick={{ dx: -10 }}
-                mirror={true}
+                tick={{ dx: -8 }}
+                mirror
               />
               <ChartTooltip
                 cursor={false}
                 formatter={percentageFormatter}
-                content={
-                  <ChartTooltipContent
-                    labelFormatter={lableFormatter}
-                    indicator="dot"
-                  />
-                }
+                content={<ChartTooltipContent labelFormatter={labelFormatter} indicator="dot" />}
               />
               <Area
                 dataKey="cpu"
                 animationDuration={0}
                 stroke={primaryColor}
-                fill={primaryColor}
-                opacity={0.8}
+                strokeWidth={2}
+                fill={`url(#cpu-${uid})`}
                 dot={false}
-              /></AreaChart>
+              />
+            </AreaChart>
           </ChartContainer>
-          </CardContent>
-        </Card>
-        {/* Ram */}
-        <Card className={cn}>
-          <CardContent className="p-4">
-          {ChartTitle(
-            "Ram",
-            <div className="flex flex-col items-end gap-0 text-sm">
-              <label>
-                {live_data?.ram?.used
-                  ? `${formatBytes(live_data.ram.used)} / ${formatBytes(
-                      node?.mem_total || 0
-                    )}`
-                  : "-"}
-              </label>
-              <label>
-                {live_data?.swap?.used
-                  ? `${formatBytes(live_data.swap.used)} / ${formatBytes(
-                      node?.swap_total || 0
-                    )}`
-                  : "-"}
-              </label>
+        </div>
+
+        {/* 2. RAM & Swap */}
+        <div className="rc-subpanel p-3.5 sm:p-4 flex flex-col gap-2 min-w-0">
+          {renderHeader(
+            t("raceControl.ram"),
+            <div className="flex flex-col items-end">
+              <span className="text-foreground font-medium">
+                {live_data?.ram?.used !== undefined
+                  ? `${formatBytes(live_data.ram.used)} / ${formatBytes(node?.mem_total || 0)}`
+                  : "—"}
+              </span>
+              {node?.swap_total ? (
+                <span className="text-[11px] opacity-75">
+                  Swap {formatBytes(live_data?.swap?.used || 0)} / {formatBytes(node.swap_total)}
+                </span>
+              ) : null}
             </div>
           )}
           <ChartContainer
             config={{
-              ram: {
-                label: "Ram",
-                color: primaryColor,
-              },
-              swap: {
-                label: "Swap",
-                color: secondaryColor,
-              },
+              ram: { label: t("raceControl.ram"), color: primaryColor },
+              swap: { label: t("nodeCard.swap"), color: secondaryColor },
             }}
           >
             <AreaChart
               data={chartData.map((item) => ({
                 time: item.time,
-                ram: node?.mem_total && node.mem_total > 0 ? ((item.ram ?? 0) / node.mem_total) * 100 : 0,
+                ram:
+                  node?.mem_total && node.mem_total > 0
+                    ? ((item.ram ?? 0) / node.mem_total) * 100
+                    : 0,
                 ram_raw: item.ram,
-                swap: node?.swap_total && node.swap_total > 0 ? ((item.swap ?? 0) / node.swap_total) * 100 : 0,swap_raw: item.swap,client: item.client,
+                swap:
+                  node?.swap_total && node.swap_total > 0
+                    ? ((item.swap ?? 0) / node.swap_total) * 100
+                    : 0,
+                swap_raw: item.swap,
+                client: item.client,
               }))}
               accessibilityLayer
               margin={chartMargin}
             >
-              <CartesianGrid vertical={false} />
+              <defs>
+                <linearGradient id={`ram-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={primaryColor} stopOpacity={0.32} />
+                  <stop offset="100%" stopColor={primaryColor} stopOpacity={0.02} />
+                </linearGradient>
+                <linearGradient id={`swap-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={secondaryColor} stopOpacity={0.28} />
+                  <stop offset="100%" stopColor={secondaryColor} stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.35} />
               <XAxis
                 dataKey="time"
                 tickLine={false}
+                axisLine={false}
                 tickFormatter={timeFormatter}
                 interval={0}
               />
@@ -390,89 +376,133 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
                 tickLine={false}
                 axisLine={false}
                 domain={[0, 100]}
-                tickFormatter={(value) =>
-                  `${value}%`
-                }
+                tickFormatter={(value) => `${value}%`}
                 orientation="left"
                 type="number"
-                tick={{ dx: -10 }}
-                mirror={true}
+                tick={{ dx: -8 }}
+                mirror
               />
               <ChartTooltip
                 cursor={false}
                 formatter={(value, name, props) => {
                   const payload = props?.payload || {};
-                  let rawValue = 0;
-                  if (name === "ram") {
-                    rawValue = payload.ram_raw ?? 0;
-                  } else if (name === "swap") {
-                    rawValue = payload.swap_raw ?? 0;
-                  }
+                  const rawValue =
+                    name === "ram" ? (payload.ram_raw ?? 0) : (payload.swap_raw ?? 0);
                   let percent = 0;
-                  if (typeof value === "number") {
-                    percent = value;
-                  } else if (typeof value === "string") {
-                    const parsed = parseFloat(value);
-                    percent = isNaN(parsed) ? 0 : parsed;
-                  } else if (Array.isArray(value)) {
-                    percent =
-                      typeof value[0] === "number"
-                        ? value[0]
-                        : parseFloat(value[0] || "0");
-                  }
+                  if (typeof value === "number") percent = value;
+                  else if (typeof value === "string") percent = parseFloat(value) || 0;
+                  else if (Array.isArray(value))
+                    percent = typeof value[0] === "number" ? value[0] : parseFloat(value[0] || "0");
                   return `${formatBytes(rawValue)} (${percent.toFixed(0)}%)`;
                 }}
-                content={
-                  <ChartTooltipContent
-                    labelFormatter={lableFormatter}
-                    indicator="dot"
-                  />
-                }
+                content={<ChartTooltipContent labelFormatter={labelFormatter} indicator="dot" />}
               />
               <Area
                 dataKey="ram"
                 animationDuration={0}
                 stroke={primaryColor}
-                fill={primaryColor}
-                opacity={0.8}
+                strokeWidth={2}
+                fill={`url(#ram-${uid})`}
                 dot={false}
               />
-              <Area
-                dataKey="swap"
-                animationDuration={0}
-                stroke={secondaryColor}
-                fill={secondaryColor}
-                opacity={0.8}
-                dot={false}
-              />
+              {node?.swap_total ? (
+                <Area
+                  dataKey="swap"
+                  animationDuration={0}
+                  stroke={secondaryColor}
+                  strokeWidth={1.75}
+                  fill={`url(#swap-${uid})`}
+                  dot={false}
+                />
+              ) : null}
             </AreaChart>
           </ChartContainer>
-          </CardContent>
-        </Card>
-        {/* Disk */}
-        <Card className={cn}>
-          <CardContent className="p-4">
-          {ChartTitle(
-            "Disk",
-            live_data?.disk?.used
-              ? `${formatBytes(live_data.disk.used)} / ${formatBytes(
-                  node?.disk_total || 0
-                )}`
-              : "-"
+        </div>
+
+        {/* 3. Network Speed (Wide full-span tile for crisp throughput tracking) */}
+        <div className="rc-subpanel p-3.5 sm:p-4 flex flex-col gap-2 min-w-0 md:col-span-2">
+          {renderHeader(
+            t("nodeCard.networkSpeed"),
+            <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-0.5">
+              <span className="text-foreground font-medium">
+                ↑ {formatBytes(live_data?.network.up || 0)}/s
+              </span>
+              <span>↓ {formatBytes(live_data?.network.down || 0)}/s</span>
+            </div>
           )}
           <ChartContainer
+            className="aspect-[16/7] md:aspect-[24/7] max-h-[240px] w-full"
             config={{
-              disk: {
-                label: "Disk",
-                color: primaryColor,
-              },
+              net_in: { label: t("chart.network_down"), color: secondaryColor },
+              net_out: { label: t("chart.network_up"), color: primaryColor },
             }}
           >
-            <AreaChart data={chartData} accessibilityLayer margin={chartMargin}>
-              <CartesianGrid vertical={false} />
+            <LineChart data={chartData} accessibilityLayer margin={chartMargin}>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.35} />
               <XAxis
                 dataKey="time"
                 tickLine={false}
+                axisLine={false}
+                tickFormatter={timeFormatter}
+                interval={0}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                tickFormatter={(value) => `${formatBytes(value)}`}
+                orientation="left"
+                type="number"
+                tick={{ dx: -8 }}
+                mirror
+              />
+              <ChartTooltip
+                cursor={false}
+                formatter={(value) => `${formatBytes(Number(value) || 0)}/s`}
+                content={<ChartTooltipContent labelFormatter={labelFormatter} indicator="dot" />}
+              />
+              <Line
+                dataKey="net_out"
+                animationDuration={0}
+                stroke={primaryColor}
+                strokeWidth={2}
+                dot={false}
+              />
+              <Line
+                dataKey="net_in"
+                animationDuration={0}
+                stroke={secondaryColor}
+                strokeWidth={1.8}
+                dot={false}
+              />
+            </LineChart>
+          </ChartContainer>
+        </div>
+
+        {/* 4. Disk */}
+        <div className="rc-subpanel p-3.5 sm:p-4 flex flex-col gap-2 min-w-0">
+          {renderHeader(
+            t("raceControl.disk"),
+            live_data?.disk?.used !== undefined
+              ? `${formatBytes(live_data.disk.used)} / ${formatBytes(node?.disk_total || 0)}`
+              : "—"
+          )}
+          <ChartContainer
+            config={{
+              disk: { label: t("raceControl.disk"), color: primaryColor },
+            }}
+          >
+            <AreaChart data={chartData} accessibilityLayer margin={chartMargin}>
+              <defs>
+                <linearGradient id={`disk-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={primaryColor} stopOpacity={0.3} />
+                  <stop offset="100%" stopColor={primaryColor} stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.35} />
+              <XAxis
+                dataKey="time"
+                tickLine={false}
+                axisLine={false}
                 tickFormatter={timeFormatter}
                 interval={0}
               />
@@ -480,316 +510,243 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
                 tickLine={false}
                 axisLine={false}
                 domain={[0, node?.disk_total && node.disk_total > 0 ? node.disk_total : 100]}
-                tickFormatter={(value) =>
-                  `${formatBytes(value)}`
-                }
+                tickFormatter={(value) => `${formatBytes(value)}`}
                 orientation="left"
                 type="number"
-                tick={{ dx: -10 }}
-                mirror={true}
+                tick={{ dx: -8 }}
+                mirror
               />
               <ChartTooltip
                 cursor={false}
                 formatter={formatBytes}
-                content={
-                  <ChartTooltipContent
-                    labelFormatter={lableFormatter}
-                    indicator="dot"
-                  />
-                }
+                content={<ChartTooltipContent labelFormatter={labelFormatter} indicator="dot" />}
               />
               <Area
                 dataKey="disk"
                 animationDuration={0}
                 stroke={primaryColor}
-                fill={primaryColor}
-                opacity={0.8}
+                strokeWidth={2}
+                fill={`url(#disk-${uid})`}
                 dot={false}
               />
             </AreaChart>
           </ChartContainer>
-          </CardContent>
-        </Card>
-        {/* Network */}
-        <Card className={cn}>
-          <CardContent className="p-4">
-          {ChartTitle(
-            t("nodeCard.networkSpeed"),
-            <div className="flex flex-col items-end gap-0 text-sm">
-              <span>
-                ↑ {formatBytes(live_data?.network.up || 0)}
-                /s
-              </span>
-              <span>
-                ↓ {formatBytes(live_data?.network.down || 0)}
-                /s
-              </span>
-            </div>
+        </div>
+
+        {/* 5. Load Average (1m) */}
+        <div className="rc-subpanel p-3.5 sm:p-4 flex flex-col gap-2 min-w-0">
+          {renderHeader(
+            t("raceControl.loadAvg", { defaultValue: "Load Avg" }),
+            live_data?.load
+              ? `${live_data.load.load1.toFixed(2)} · ${live_data.load.load5.toFixed(2)} · ${live_data.load.load15.toFixed(2)}`
+              : "—"
           )}
           <ChartContainer
             config={{
-              net_in: {
-                label: t("chart.network_down"),
-                color: primaryColor,
-              },
-              net_out: {
-                label: t("chart.network_up"),
-                color: colors[3],
-              },
+              load: { label: t("raceControl.load"), color: colors[2] },
             }}
           >
-            <LineChart data={chartData} accessibilityLayer margin={chartMargin}>
-              <CartesianGrid vertical={false} />
+            <AreaChart data={chartData} accessibilityLayer margin={chartMargin}>
+              <defs>
+                <linearGradient id={`load-${uid}`} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor={colors[2]} stopOpacity={0.3} />
+                  <stop offset="100%" stopColor={colors[2]} stopOpacity={0.02} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.35} />
               <XAxis
                 dataKey="time"
                 tickLine={false}
+                axisLine={false}
                 tickFormatter={timeFormatter}
                 interval={0}
               />
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(value) =>
-                  `${formatBytes(value)}`
-                }
+                domain={[0, "auto"]}
+                tickFormatter={(value) => Number(value).toFixed(2)}
                 orientation="left"
                 type="number"
-                tick={{ dx: -10 }}
-                mirror={true}
+                tick={{ dx: -8 }}
+                mirror
               />
               <ChartTooltip
                 cursor={false}
-                formatter={formatBytes}
-                content={
-                  <ChartTooltipContent
-                    labelFormatter={lableFormatter}
-                    indicator="dot"
-                  />
-                }
+                formatter={(value) => Number(value).toFixed(2)}
+                content={<ChartTooltipContent labelFormatter={labelFormatter} indicator="dot" />}
               />
-              <Line
-                dataKey="net_in"
+              <Area
+                dataKey="load"
                 animationDuration={0}
-                stroke={primaryColor}
-                fill={primaryColor}
-                opacity={0.8}
+                stroke={colors[2]}
+                strokeWidth={2}
+                fill={`url(#load-${uid})`}
                 dot={false}
               />
-              <Line
-                dataKey="net_out"
-                animationDuration={0}
-                stroke={colors[3]}
-                fill={colors[3]}
-                opacity={0.8}
-                dot={false}
-              />
-            </LineChart>
+            </AreaChart>
           </ChartContainer>
-          </CardContent>
-        </Card>
-        {/* Connections */}
-        <Card className={cn}>
-          <CardContent className="p-4">
-          {ChartTitle(
+        </div>
+
+        {/* 6. Connections */}
+        <div className="rc-subpanel p-3.5 sm:p-4 flex flex-col gap-2 min-w-0">
+          {renderHeader(
             t("chart.connections"),
-            <div className="flex flex-col items-end gap-0 text-sm">
-              <span>TCP: {live_data?.connections.tcp}</span>
-              <span>UDP: {live_data?.connections.udp}</span>
+            <div className="flex items-center gap-2.5">
+              <span className="text-foreground font-medium">
+                TCP {live_data?.connections.tcp ?? "—"}
+              </span>
+              <span>UDP {live_data?.connections.udp ?? "—"}</span>
             </div>
           )}
           <ChartContainer
             config={{
-              connections: {
-                label: "TCP",
-                color: primaryColor,
-              },
-              connections_udp: {
-                label: "UDP",
-                color: colors[3],
-              },
+              connections: { label: "TCP", color: primaryColor },
+              connections_udp: { label: "UDP", color: secondaryColor },
             }}
           >
             <LineChart data={chartData} accessibilityLayer margin={chartMargin}>
-              <CartesianGrid vertical={false} />
+              <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.35} />
               <XAxis
                 dataKey="time"
                 tickLine={false}
+                axisLine={false}
                 tickFormatter={timeFormatter}
                 interval={0}
               />
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(value) =>
-                  `${value}`
-                }
+                domain={[0, "auto"]}
+                tickFormatter={(value) => `${value}`}
                 orientation="left"
                 type="number"
-                tick={{ dx: -10 }}
-                mirror={true}
+                tick={{ dx: -8 }}
+                mirror
               />
               <ChartTooltip
                 cursor={false}
-                content={
-                  <ChartTooltipContent
-                    labelFormatter={lableFormatter}
-                    indicator="dot"
-                  />
-                }
+                content={<ChartTooltipContent labelFormatter={labelFormatter} indicator="dot" />}
               />
               <Line
                 dataKey="connections"
                 animationDuration={0}
                 stroke={primaryColor}
-                fill={primaryColor}
-                opacity={0.8}
+                strokeWidth={2}
                 dot={false}
               />
               <Line
                 dataKey="connections_udp"
                 animationDuration={0}
-                stroke={colors[3]}
-                fill={colors[3]}
-                opacity={0.8}
+                stroke={secondaryColor}
+                strokeWidth={1.75}
                 dot={false}
               />
             </LineChart>
           </ChartContainer>
-          </CardContent>
-        </Card>
-        {/* Process */}
-        <Card className={cn}>
-          <CardContent className="p-4">
-          {ChartTitle(t("chart.process"), live_data?.process)}
+        </div>
+
+        {/* 7. Process (auto Y domain so >100 processes are never clipped) */}
+        <div className="rc-subpanel p-3.5 sm:p-4 flex flex-col gap-2 min-w-0">
+          {renderHeader(t("chart.process"), live_data?.process ?? "—")}
           <ChartContainer
             config={{
-              process: {
-                label: t("chart.process"),
-                color: primaryColor,
-              },
+              process: { label: t("chart.process"), color: primaryColor },
             }}
           >
             <LineChart data={chartData} accessibilityLayer margin={chartMargin}>
-              <CartesianGrid vertical={false} />
+              <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.35} />
               <XAxis
                 dataKey="time"
                 tickLine={false}
+                axisLine={false}
                 tickFormatter={timeFormatter}
                 interval={0}
               />
               <YAxis
                 tickLine={false}
                 axisLine={false}
-                domain={[0, 100]}
-                tickFormatter={(value) =>
-                  `${value}`
-                }
+                domain={[0, "auto"]}
+                tickFormatter={(value) => `${value}`}
                 orientation="left"
                 type="number"
-                tick={{ dx: -10 }}
-                mirror={true}
+                tick={{ dx: -8 }}
+                mirror
               />
               <ChartTooltip
                 cursor={false}
-                content={
-                  <ChartTooltipContent
-                    labelFormatter={lableFormatter}
-                    indicator="dot"
-                  />
-                }
+                content={<ChartTooltipContent labelFormatter={labelFormatter} indicator="dot" />}
               />
               <Line
                 dataKey="process"
                 animationDuration={0}
                 stroke={primaryColor}
-                fill={primaryColor}
-                opacity={0.8}
+                strokeWidth={2}
                 dot={false}
               />
             </LineChart>
           </ChartContainer>
-          </CardContent>
-        </Card>
-        {/* GPU Charts */}
+        </div>
+
+        {/* 8. GPU Charts (only when node reports GPU sensors) */}
         {live_data?.gpu &&
           live_data.gpu.count > 0 &&
           live_data.gpu.detailed_info?.map((gpu, index) => (
-            <Card key={`gpu-${index}`} className={cn}>
-              <CardContent className="p-4">
-              <div className="flex flex-col gap-2 mb-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                     <label className="text-xl font-bold">{`GPU ${index + 1}`}</label>
+            <div
+              key={`gpu-${index}`}
+              className="rc-subpanel p-3.5 sm:p-4 flex flex-col gap-2.5 min-w-0 md:col-span-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold text-foreground">{`GPU ${index + 1}`}</h3>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {gpu.name} · {formatBytes(gpu.memory_total)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4 rc-mono text-xs">
+                  <div>
+                    <span className="text-muted-foreground mr-1">{t("chart.usage")}</span>
+                    <span className="font-bold text-foreground">{gpu.utilization}%</span>
                   </div>
-                  <div className="flex flex-col items-end">
-                    <span className="text-sm font-bold">{gpu.name}</span>
-                    <span className="text-xs text-muted-foreground">
-                        {formatBytes(gpu.memory_total)}
+                  <div>
+                    <span className="text-muted-foreground mr-1">{t("chart.gpu_memory")}</span>
+                    <span className="font-bold text-foreground">
+                      {((gpu.memory_used / gpu.memory_total) * 100).toFixed(1)}%
                     </span>
                   </div>
-                </div>
-                <div className="grid grid-cols-3 gap-4 text-sm text-muted-foreground">
-                  <div className="text-center">
-                    <div className="font-medium">{t("chart.usage")}</div>
-                    <div className="text-lg font-bold text-foreground">
-                      {gpu.utilization}%
-                    </div>
-                  </div>
-                  <div className="text-center">
-                    <div className="font-medium">{t("chart.gpu_memory")}</div>
-                    <div className="text-lg font-bold text-foreground">
-                      {((gpu.memory_used / gpu.memory_total) * 100).toFixed(1)}%
-                    </div>
-                  </div>
-                  <div className="text-center">
-                    <div className="font-medium">
-                      {t("nodeCard.temperature")}
-                    </div>
-                    <div className="text-lg font-bold text-foreground">
-                      {gpu.temperature}°C
-                    </div>
+                  <div>
+                    <span className="text-muted-foreground mr-1">{t("nodeCard.temperature")}</span>
+                    <span className="font-bold text-foreground">{gpu.temperature}°C</span>
                   </div>
                 </div>
               </div>
+
               <ChartContainer
                 config={{
-                  gpu_usage: {
-                    label: "GPU",
-                    color: primaryColor,
-                  },
-                  gpu_memory: {
-                    label: t("chart.gpu_memory"),
-                    color: secondaryColor,
-                  },gpu_temp: {
-                    label: t("nodeCard.temperature"),
-                    color: colors[2],
-                  },
+                  gpu_usage: { label: "GPU", color: primaryColor },
+                  gpu_memory: { label: t("chart.gpu_memory"), color: secondaryColor },
+                  gpu_temp: { label: t("nodeCard.temperature"), color: colors[2] },
                 }}
               >
                 <AreaChart
                   data={chartData.map((item) => ({
                     time: item.time,
-                    gpu_usage:
-                      item.gpu_detailed?.[index]?.usage ?? item.gpu_usage ?? 0,
-                    gpu_memory:
-                      item.gpu_detailed?.[index]?.memory ??
-                      item.gpu_memory ??
-                      0,
+                    gpu_usage: item.gpu_detailed?.[index]?.usage ?? item.gpu_usage ?? 0,
+                    gpu_memory: item.gpu_detailed?.[index]?.memory ?? item.gpu_memory ?? 0,
                     gpu_memory_raw:
                       item.gpu_detailed?.[index]?.mem_used ??
-                      (gpu.memory_total *
-                        (item.gpu_detailed?.[index]?.memory || 0)) /
-                        100,
+                      (gpu.memory_total * (item.gpu_detailed?.[index]?.memory || 0)) / 100,
                     gpu_temp: item.gpu_detailed?.[index]?.temperature ?? 0,
                     client: item.client,
                   }))}
                   accessibilityLayer
                   margin={chartMargin}
                 >
-                  <CartesianGrid vertical={false} />
+                  <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.35} />
                   <XAxis
                     dataKey="time"
                     tickLine={false}
+                    axisLine={false}
                     tickFormatter={timeFormatter}
                     interval={0}
                   />
@@ -797,43 +754,33 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
                     tickLine={false}
                     axisLine={false}
                     domain={[0, 100]}
-                    tickFormatter={(value) =>
-                      `${value}%`
-                    }
+                    tickFormatter={(value) => `${value}%`}
                     orientation="left"
                     type="number"
-                    tick={{ dx: -10 }}
-                    mirror={true}
+                    tick={{ dx: -8 }}
+                    mirror
                   />
                   <ChartTooltip
                     cursor={false}
                     formatter={(value, name, props) => {
-                      if (name === "gpu_temp") {
-                        return `${value}°C`;
-                      }
-                      if (name === "gpu_usage") {
-                        return `${Number(value).toFixed(1)}%`;
-                      }
+                      if (name === "gpu_temp") return `${value}°C`;
+                      if (name === "gpu_usage") return `${Number(value).toFixed(1)}%`;
                       if (name === "gpu_memory") {
                         const percentage = Number(value).toFixed(1);
                         const rawValue = props.payload?.gpu_memory_raw || 0;
-                        return `${formatBytes(rawValue)}(${percentage}%)`;
+                        return `${formatBytes(rawValue)} (${percentage}%)`;
                       }
                       return `${Number(value).toFixed(1)}`;
                     }}
-                    content={
-                      <ChartTooltipContent
-                        labelFormatter={lableFormatter}
-                        indicator="dot"
-                      />
-                    }
+                    content={<ChartTooltipContent labelFormatter={labelFormatter} indicator="dot" />}
                   />
                   <Area
                     dataKey="gpu_usage"
                     animationDuration={0}
                     stroke={primaryColor}
                     fill={primaryColor}
-                    opacity={0.8}
+                    fillOpacity={0.22}
+                    strokeWidth={2}
                     dot={false}
                   />
                   <Area
@@ -841,7 +788,8 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
                     animationDuration={0}
                     stroke={secondaryColor}
                     fill={secondaryColor}
-                    opacity={0.8}
+                    fillOpacity={0.18}
+                    strokeWidth={1.75}
                     dot={false}
                   />
                   <Area
@@ -849,13 +797,13 @@ const LoadChart = ({ uuid, data = [] }: LoadChartProps) => {
                     animationDuration={0}
                     stroke={colors[2]}
                     fill={colors[2]}
-                    opacity={0.6}
+                    fillOpacity={0.14}
+                    strokeWidth={1.5}
                     dot={false}
                   />
                 </AreaChart>
               </ChartContainer>
-              </CardContent>
-            </Card>
+            </div>
           ))}
       </div>
     </div>

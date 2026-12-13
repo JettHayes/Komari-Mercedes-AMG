@@ -79,25 +79,42 @@ export function normalizeLanguage(language: string | null | undefined): string |
 
 export const DEFAULT_LANGUAGE = "zh-CN";
 
-export function detectClientLanguage(): string {
+export function detectBrowserLanguage(): string {
   if (typeof window === "undefined") {
     return DEFAULT_LANGUAGE;
   }
 
-  const queryLanguage = new URLSearchParams(window.location.search).get("lng");
-  let managedOverrideLanguage: string | null = null;
-  try {
-    managedOverrideLanguage = window.localStorage?.getItem("komari-language") || null;
-  } catch {
-    managedOverrideLanguage = null;
+  const candidates = [
+    ...(Array.isArray(navigator.languages) ? navigator.languages : []),
+    navigator.language,
+  ];
+  for (const candidate of candidates) {
+    const normalized = normalizeLanguage(candidate);
+    if (normalized) {
+      return normalized;
+    }
+  }
+  return DEFAULT_LANGUAGE;
+}
+
+export function detectExplicitLanguage(): string | undefined {
+  if (typeof window === "undefined") {
+    return undefined;
   }
 
-  // Explicit choice only; otherwise always Simplified Chinese.
-  return (
-    normalizeLanguage(queryLanguage) ||
-    normalizeLanguage(managedOverrideLanguage) ||
-    DEFAULT_LANGUAGE
-  );
+  const queryLanguage = new URLSearchParams(window.location.search).get("lng");
+  let storedLanguage: string | null = null;
+  try {
+    storedLanguage = window.localStorage?.getItem("komari-language") || null;
+  } catch {
+    storedLanguage = null;
+  }
+
+  return normalizeLanguage(queryLanguage) || normalizeLanguage(storedLanguage);
+}
+
+export function detectClientLanguage(): string {
+  return detectExplicitLanguage() || DEFAULT_LANGUAGE;
 }
 
 i18next

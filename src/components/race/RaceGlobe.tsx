@@ -18,13 +18,14 @@ import { Orbit } from "lucide-react";
 
 import type { NodeBasicInfo } from "@/contexts/NodeListContext";
 import type { LiveData } from "@/types/LiveData";
+import { useTheme } from "@/contexts/ThemeContext";
 import { buildMapViewSummary, type MapRegionSummary } from "@/utils/mapRegions";
 import Flag from "@/components/Flag";
 import { getRegionDisplayName } from "@/utils/regionHelper";
 
 import "./RaceGlobe.css";
 
-const MAX_SIZE = 460;
+const MAX_SIZE = 410;
 const ROTATE_SPEED = 0.018; // deg per ms
 const FRAME_MS = 33;
 const INITIAL_ROTATION: [number, number] = [20, -18];
@@ -202,9 +203,16 @@ export default function RaceGlobe({
   liveData: LiveData;
 }) {
   const { t, i18n } = useTranslation();
+  const { themeConfig, isThemeLoaded } = useTheme();
   const summary = useMemo(() => buildMapViewSummary(nodes, liveData), [nodes, liveData]);
   const onlineSet = useMemo(() => new Set(liveData?.online ?? []), [liveData]);
-  const [autoRotate, setAutoRotate] = useState(true);
+  const [autoRotate, setAutoRotate] = useState(themeConfig.globeAutoRotate);
+  const userToggledRotateRef = useRef(false);
+
+  useEffect(() => {
+    if (!isThemeLoaded || userToggledRotateRef.current) return;
+    setAutoRotate(themeConfig.globeAutoRotate);
+  }, [isThemeLoaded, themeConfig.globeAutoRotate]);
   const [callout, setCallout] = useState<Callout | null>(null);
   const [calloutOpen, setCalloutOpen] = useState(false);
   const [world, setWorld] = useState<WorldData | null>(null);
@@ -366,10 +374,12 @@ export default function RaceGlobe({
   useEffect(() => {
     const stage = stageRef.current;
     const canvas = canvasRef.current;
-    if (!stage || !canvas) return;
+    const viewport = canvas?.parentElement;
+    if (!stage || !canvas || !viewport) return;
 
     const resize = () => {
-      const size = Math.floor(Math.min(stage.clientWidth, MAX_SIZE));
+      const available = Math.min(stage.clientWidth, viewport.clientWidth || stage.clientWidth);
+      const size = Math.floor(Math.min(available, MAX_SIZE));
       if (!size || size === sizeRef.current) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       sizeRef.current = size;
@@ -384,6 +394,7 @@ export default function RaceGlobe({
     resize();
     const observer = new ResizeObserver(resize);
     observer.observe(stage);
+    observer.observe(viewport);
     return () => observer.disconnect();
   }, [summary.totalNodes]);
 
@@ -689,7 +700,10 @@ export default function RaceGlobe({
             data-live={autoRotate ? "true" : "false"}
             aria-pressed={autoRotate}
             aria-label={t("raceControl.globeAutoRotate", { defaultValue: "Auto-rotate" })}
-            onClick={() => setAutoRotate((prev) => !prev)}
+            onClick={() => {
+              userToggledRotateRef.current = true;
+              setAutoRotate((prev) => !prev);
+            }}
           >
             <span className="race-globe__orbit-icon" aria-hidden="true">
               <Orbit className="h-4 w-4" strokeWidth={2.2} />

@@ -28,7 +28,7 @@ export function StatusMeter({
         ) : null}
       </div>
       <div className="rc-meter" data-tone={tone === "ok" ? undefined : tone}>
-        <span style={{ width: `${pct}%` }} />
+        <span style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
     </div>
   );

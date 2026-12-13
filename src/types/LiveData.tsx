@@ -1,3 +1,13 @@
+export type LivePingEntry = {
+  name: string;
+  latest: number;
+  avg: number;
+  tail?: number;
+  loss: number;
+  min: number;
+  max: number;
+};
+
 export type LiveData = {
     online: string[];
     data: { [key: string]: Record };
@@ -30,6 +40,10 @@ export type Record = {
   connections: {
     tcp: number;
     udp: number;
+  };
+  temp?: number;
+  ping?: {
+    [taskId: string]: LivePingEntry;
   };
   gpu?: {
     count: number;

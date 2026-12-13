@@ -1,6 +1,6 @@
 import { usePWA } from '../hooks/usePWA';
 import { useEffect } from 'react';
-import { toast } from 'sonner';
+import { toast } from '@/components/liquid-glass/glass-toast';
 import { WifiOff, Wifi } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 

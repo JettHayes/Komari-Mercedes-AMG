@@ -1,18 +1,18 @@
+"use client";
+
 import * as React from "react";
+import { LogIn, ShieldCheck } from "lucide-react";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Flex } from "@/components/ui/flex";
-import { Text } from "@/components/ui/text";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Box } from "@/components/ui/box";
+  GlassDialog,
+  GlassDialogClose,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogFooter,
+  GlassDialogTitle,
+  GlassDialogTrigger,
+} from "@/components/liquid-glass/glass-dialog";
+import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { useTranslation } from "react-i18next";
-import { TablerSettings } from "./Icones/Tabler";
 import { AccountProvider, useAccount } from "@/contexts/AccountContext";
 import { usePublicInfo } from "@/contexts/PublicInfoContext";
 import { useMounted } from "@/hooks/useMounted";
@@ -42,7 +42,7 @@ const LoginDialogContent = ({
     isLoading: publicInfoLoading,
     error: publicInfoError,
   } = usePublicInfo();
-  const [t] = useTranslation();
+  const { t } = useTranslation();
   const mounted = useMounted();
   const [username, setUsername] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -65,12 +65,12 @@ const LoginDialogContent = ({
     password.trim() !== "";
   const shouldAutoRedirectToOAuth = Boolean(
     autoOpen &&
-    !loading &&
-    !error &&
-    !publicInfoLoading &&
-    !publicInfoError &&
-    onlyOAuthLogin &&
-    account?.logged_in === false
+      !loading &&
+      !error &&
+      !publicInfoLoading &&
+      !publicInfoError &&
+      onlyOAuthLogin &&
+      account?.logged_in === false
   );
 
   React.useEffect(() => {
@@ -83,14 +83,13 @@ const LoginDialogContent = ({
     if (!shouldAutoRedirectToOAuth || oauthRedirectStarted.current) {
       return;
     }
-
     oauthRedirectStarted.current = true;
     startOAuthLogin();
   }, [shouldAutoRedirectToOAuth]);
 
   const handleLogin = async () => {
     if (!isFormValid) {
-      setErrorMsg("Username and password are required");
+      setErrorMsg(t("login.required", { defaultValue: "Username and password are required." }));
       return;
     }
 
@@ -105,9 +104,7 @@ const LoginDialogContent = ({
         body: JSON.stringify({
           username,
           password,
-          ...(twoFac && !account?.["2fa_enabled"]
-            ? { "2fa_code": twoFac }
-            : {}),
+          ...(twoFac && !account?.["2fa_enabled"] ? { "2fa_code": twoFac } : {}),
         }),
       });
       const data = await res.json();
@@ -123,168 +120,190 @@ const LoginDialogContent = ({
           setRequire2FA(true);
           return;
         }
-        setErrorMsg(data.message || "Login failed");
+        setErrorMsg(data.message || t("login.failed", { defaultValue: "Login failed." }));
       }
     } catch (err) {
-      setErrorMsg("Network error");
+      setErrorMsg(t("login.network_error", { defaultValue: "Network error." }));
       console.error(err);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter" && !isLoading && isFormValid) {
-      e.preventDefault();
-      handleLogin();
-    }
-  };
-
   const authStateLoading =
-    loading ||
-    publicInfoLoading ||
-    (!publicInfoReady && !publicInfoError);
+    loading || publicInfoLoading || (!publicInfoReady && !publicInfoError);
 
   if (authStateLoading || shouldAutoRedirectToOAuth) {
-    return <Button disabled>{mounted ? t("loading") : "Loading..."}</Button>;
-  }
-  if (error || publicInfoError || !account || !publicInfoReady) {
     return (
-      <Button disabled className="text-destructive">
-        Error
-      </Button>
+      <GlassButton size="md" disabled className="px-4">
+        {mounted ? t("loading") : "Loading..."}
+      </GlassButton>
     );
   }
-  if (account.logged_in) {
-    if (!showSettings) {
-      return null;
-    }
+
+  if (error || publicInfoError || !account || !publicInfoReady) {
     return (
-      <a href="/admin" target="_blank">
-        <Button variant="ghost" size="icon">
-          <TablerSettings />
-        </Button>
-      </a>
+      <GlassButton
+        size="md"
+        tint={0.35}
+        className="w-10 !px-0 sm:w-auto sm:!px-4"
+        disabled
+        aria-label={t("login.title")}
+      >
+        <LogIn className="size-4" />
+        <span className="hidden sm:inline">{t("login.title")}</span>
+      </GlassButton>
+    );
+  }
+
+  if (account.logged_in) {
+    if (!showSettings) return null;
+    return (
+      <GlassButton
+        asChild
+        size="md"
+        material="tinted"
+        className="w-10 !px-0 sm:w-auto sm:!px-4 bg-[var(--amg-petronas)] text-white"
+      >
+        <a href="/admin" target="_blank" rel="noopener noreferrer" aria-label={t("settings.title")}>
+          <ShieldCheck className="size-4" />
+          <span className="hidden sm:inline">{t("settings.title")}</span>
+        </a>
+      </GlassButton>
     );
   }
 
   if (onlyOAuthLogin && !autoOpen) {
-    if (trigger) {
-      if (typeof trigger === "string") {
-        return <Button onClick={startOAuthLogin}>{trigger}</Button>;
-      }
-      return (
-        <span
-          onClick={startOAuthLogin}
-          style={{ cursor: "pointer", display: "inline-flex" }}
-        >
-          {trigger}
-        </span>
-      );
-    }
-    return <Button onClick={startOAuthLogin}>{t("login.title")}</Button>;
+    return (
+      <GlassButton
+        size="md"
+        material="tinted"
+        className="bg-[var(--amg-petronas)] text-white px-4"
+        onClick={startOAuthLogin}
+      >
+        {typeof trigger === "string" ? trigger : t("login.title")}
+      </GlassButton>
+    );
   }
 
+  const inputClass =
+    "h-11 w-full rounded-full bg-current/[0.07] px-4 text-sm outline-none placeholder:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amg-teal)]";
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger ? trigger : <Button>{t("login.title")}</Button>}
-      </DialogTrigger>
-      <DialogContent className="max-w-[450px]">
-        <DialogTitle>{t("login.title")}</DialogTitle>
-        <DialogDescription className="mb-4">
-          <div className="flex justify-center flex-col gap-2">
-            <label>{t("login.desc")}</label>
-            {info && <label>{info}</label>}
-          </div>
-        </DialogDescription>
-        <Box
+    <GlassDialog open={open} onOpenChange={setOpen}>
+      {trigger ? (
+        <GlassDialogTrigger asChild>{trigger}</GlassDialogTrigger>
+      ) : (
+        <GlassDialogTrigger
+          size="md"
+          material="tinted"
+          aria-label={t("login.title")}
+          className="w-10 !px-0 sm:w-auto sm:!px-4 bg-[var(--amg-petronas)] text-white"
+        >
+          <LogIn className="size-4" />
+          <span className="hidden sm:inline">{t("login.title")}</span>
+        </GlassDialogTrigger>
+      )}
+
+      <GlassDialogContent>
+        <GlassDialogTitle>{t("login.title")}</GlassDialogTitle>
+        <GlassDialogDescription>
+          {info ? `${t("login.desc")} ${String(info)}` : t("login.desc")}
+        </GlassDialogDescription>
+
+        <form
+          className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             if (isFormValid && !isLoading) {
-              handleLogin();
+              void handleLogin();
             }
           }}
         >
-          <Flex direction="column" gap="3">
-            {passwordLoginEnabled && (
-              <>
-                <label>
-                  <Text as="div" size="2" weight="bold">
-                    {t("login.username")}
-                  </Text>
-                  <Input
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    placeholder="admin"
-                    disabled={isLoading}
-                    autoFocus
-                  />
-                </label>
-                <label>
-                  <Text as="div" size="2" weight="bold">
-                    {t("login.password")}
-                  </Text>
-                  <Input
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    type="password"
-                    placeholder={t("login.password_placeholder")}
-                    disabled={isLoading}
-                  />
-                </label>
-                <label hidden={!require2FA}>
-                  <Text as="div" size="2" weight="bold">
+          {passwordLoginEnabled ? (
+            <>
+              <label className="flex flex-col gap-1.5">
+                <span className="px-1 text-xs font-medium opacity-70">{t("login.username")}</span>
+                <input
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="admin"
+                  autoComplete="username"
+                  disabled={isLoading}
+                  className={inputClass}
+                />
+              </label>
+
+              <label className="flex flex-col gap-1.5">
+                <span className="px-1 text-xs font-medium opacity-70">{t("login.password")}</span>
+                <input
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  type="password"
+                  autoComplete="current-password"
+                  placeholder={t("login.password_placeholder")}
+                  disabled={isLoading}
+                  className={inputClass}
+                />
+              </label>
+
+              {require2FA ? (
+                <label className="flex flex-col gap-1.5">
+                  <span className="px-1 text-xs font-medium opacity-70">
                     {t("login.two_factor")}
-                  </Text>
-                  <Input
+                  </span>
+                  <input
                     value={twoFac}
                     onChange={(e) => setTwoFac(e.target.value)}
-                    onKeyDown={handleKeyDown}
                     type="text"
+                    inputMode="numeric"
                     placeholder="000000"
                     disabled={isLoading}
+                    className={inputClass}
                   />
                 </label>
-                {errorMsg && (
-                  <Text as="div" size="2" className="text-destructive">
-                    {errorMsg}
-                  </Text>
-                )}
-                <Button
-                  type="submit"
-                  disabled={isLoading || !isFormValid}
-                  style={{ opacity: isLoading || !isFormValid ? 0.6 : 1 }}
-                  onClick={handleLogin}
-                >
-                  {isLoading ? "Logging in..." : t("login.title")}
-                </Button>
-              </>
-            )}
-            {oauthEnabled && (
-              <Button
-                onClick={startOAuthLogin}
-                variant={passwordLoginEnabled ? "outline" : "default"}
-                disabled={isLoading}
-                type="button"
-              >
-                {t("login.login_with", {
-                  provider:
-                    publicInfo.oauth_provider === "generic"
-                      ? "OAuth"
-                      : publicInfo.oauth_provider
+              ) : null}
+
+              {errorMsg ? (
+                <p className="px-1 text-xs font-medium text-[var(--amg-crit)]">{errorMsg}</p>
+              ) : null}
+            </>
+          ) : null}
+
+          {oauthEnabled ? (
+            <button
+              type="button"
+              onClick={startOAuthLogin}
+              disabled={isLoading}
+              className="h-11 w-full cursor-pointer rounded-full border border-current/15 bg-current/[0.05] text-sm font-medium transition-colors hover:bg-current/[0.1]"
+            >
+              {t("login.login_with", {
+                provider:
+                  publicInfo.oauth_provider === "generic"
+                    ? "OAuth"
+                    : publicInfo.oauth_provider
                       ? publicInfo.oauth_provider.charAt(0).toUpperCase() +
                         publicInfo.oauth_provider.slice(1)
                       : "",
-                })}
-              </Button>
-            )}
-          </Flex>
-        </Box>
-      </DialogContent>
-    </Dialog>
+              })}
+            </button>
+          ) : null}
+
+          <GlassDialogFooter>
+            <GlassDialogClose>{t("common.cancel")}</GlassDialogClose>
+            {passwordLoginEnabled ? (
+              <button
+                type="submit"
+                disabled={isLoading || !isFormValid}
+                className="flex h-12 min-w-0 flex-1 cursor-pointer items-center justify-center rounded-full bg-[var(--amg-petronas)] px-5 text-[15px] font-semibold text-white transition-transform duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {isLoading ? t("login.logging_in", { defaultValue: "Logging in..." }) : t("login.title")}
+              </button>
+            ) : null}
+          </GlassDialogFooter>
+        </form>
+      </GlassDialogContent>
+    </GlassDialog>
   );
 };
 

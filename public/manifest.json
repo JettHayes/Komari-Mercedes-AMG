@@ -1,11 +1,11 @@
 {
-  "name": "Komari Monitor",
-  "short_name": "Komari Monitor",
-  "description": "A simple server monitor tool",
+  "name": "镜界 · Aperture",
+  "short_name": "镜界 · Aperture",
+  "description": "Liquid Glass & Spatial Dual-Theme for Komari Monitor",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "background_color": "#111113",
+  "theme_color": "#008f8a",
   "orientation": "portrait-primary",
   "scope": "/",
   "lang": "zh-CN",
@@ -13,22 +13,16 @@
   "prefer_related_applications": false,
   "icons": [
     {
-      "src": "/assets/Mercedes-Benz.png",
-      "sizes": "48x48",
+      "src": "/assets/aperture-logo.png",
+      "sizes": "128x128",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/assets/Mercedes-Benz.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/assets/Mercedes-Benz.png",
+      "src": "/assets/pwa-icon.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "maskable any"
+      "purpose": "any maskable"
     }
   ]
 }
