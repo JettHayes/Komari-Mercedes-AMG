@@ -1,101 +1,91 @@
-# 镜界 · Aperture (v2.0)
+<a id="top"></a>
 
 <p align="center">
-  <img src="docs/images/komari-spatial-glass-showcase.png" alt="镜界 · Aperture — Liquid Glass Dual-Theme for Komari" width="100%">
+  <img src="docs/images/komari-spatial-glass-showcase.png" alt="镜界 · Aperture theme showcase" width="100%">
+</p>
+
+<h1 align="center">镜界 · Aperture</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/English-00A19B?style=for-the-badge" alt="English">
+  &nbsp;
+  <a href="README.md"><img src="https://img.shields.io/badge/%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-1C1C22?style=for-the-badge" alt="简体中文"></a>
 </p>
 
 <p align="center">
-  <strong>Liquid Glass & Spatial Dual-Theme Server Monitoring Frontend for Komari</strong><br>
-  Raycast Dark Glass × Teal Optics · Apple Spatial Light Gallery · WebGL2 Liquid Glass Controls · 3D Interactive Globe · Responsive Bento Layout
+  <a href="https://github.com/JettHayes/komari-aperture/releases/latest"><img src="https://img.shields.io/github/v/release/JettHayes/komari-aperture?label=Aperture&amp;color=00A19B&amp;style=flat-square" alt="Latest Release"></a>
+  <a href="https://github.com/komari-monitor/komari"><img src="https://img.shields.io/badge/Komari-Theme-1C1C22?style=flat-square" alt="Komari Theme"></a>
+  <a href="https://nextjs.org/"><img src="https://img.shields.io/badge/Next.js-16-00A19B?style=flat-square&amp;logo=nextdotjs&amp;logoColor=white" alt="Next.js"></a>
+  <a href="https://react.dev/"><img src="https://img.shields.io/badge/React-19-1C1C22?style=flat-square&amp;logo=react&amp;logoColor=white" alt="React"></a>
+  <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.9-00A19B?style=flat-square&amp;logo=typescript&amp;logoColor=white" alt="TypeScript"></a>
+  <a href="https://tailwindcss.com/"><img src="https://img.shields.io/badge/Tailwind_CSS-4-1C1C22?style=flat-square&amp;logo=tailwindcss&amp;logoColor=white" alt="Tailwind CSS"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC_BY--NC--SA_4.0-00A19B?style=flat-square" alt="CC BY-NC-SA 4.0"></a>
 </p>
 
 <p align="center">
-  <a href="README.md">🇨🇳 简体中文</a>
-  ·
-  <a href="https://github.com/JettHayes/komari-aperture/releases/latest">📦 Download v2.0 Theme Package</a>
-  ·
-  <a href="LICENSE">📜 CC BY-NC-SA 4.0 License</a>
+  <a href="#features">Features</a> &nbsp;·&nbsp; <a href="#interface">Interface &amp; devices</a> &nbsp;·&nbsp; <a href="#install">Installation</a> &nbsp;·&nbsp; <a href="#settings">Settings</a> &nbsp;·&nbsp; <a href="#license">License</a>
 </p>
 
 ---
 
-## ✨ Highlights in v2.0
+**镜界 · Aperture** is a frontend theme for the open-source server monitor [Komari](https://github.com/komari-monitor/komari), providing an interactive 3D node globe, cluster overview, three-density node views, per-node telemetry details, and lease value calculation.
 
-**镜界 · Aperture** is a bespoke liquid-glass frontend theme crafted for the open-source server monitor [Komari](https://github.com/komari-monitor/komari). Rebuilt from the ground up for v2.0 with original optical artwork, dual spatial themes, and a modern React 19 / Next.js 16 stack:
+It pairs a dark charcoal frosted theme with a spatial light gallery theme, combining WebGL2 Liquid Glass interactive controls (with automatic CSS frosted-glass fallback) and adaptive layouts across desktops, tablets, and phones.
 
-- **Dual Spatial Glass Aesthetics**:
-  - **Dark Mode**: Raycast-inspired deep charcoal frosted glass (`#111113` / `#1C1C22` / `#2E2E38`) paired with luminous teal optics (`#27F4D2` / `#00A19B`) and 1px top rim highlights.
-  - **Light Mode**: Apple Spatial Gallery canvas (`#F5F5F7`) with translucent white frosted Bento cards and diffused shadows — supporting `dark / light / system` OS preference and circular View Transition reveals.
-- **WebGL2 Liquid Glass Controls**: Features liquid-glass buttons, segmented tabs, search inputs, dropdowns, popovers, dialogs, switches, and toasts refracting over a real-DOM optical caustic backdrop.
-- **Native Desktop / Tablet / Mobile Architecture**:
-  - Desktop 12-column asymmetric Bento deck (3D globe + paired 2×2 Cluster Overview with a tall vertical traffic bar + 2×2 status widgets), defaulting to Large cards;
-  - Tablet portrait reflow (top KPI → centered globe → 2×2 widgets), defaulting to Compact cards (including landscape tablets and browser PC/Desktop mode);
-  - Mobile-first KPI & horizontal snap widget strip defaulting to compact List view, with smooth collapsible globe/spec disclosures and touch-aware ergonomics.
-- **Upgraded Node Detail Analytics**:
-  - Surfaces real-time carrier latency & packet-loss summary cards straight from Komari's live heartbeat (one click jumps to Ping history);
-  - 6-tile realtime Hero Bento (CPU & temp, RAM, Disk, 1m/5m/15m Load Average, live network speed, TCP/UDP connections, processes & Swap);
-  - Sticky hardware & billing rail featuring physical vs logical cores, traffic metering mode & remaining quota, monthly cost / estimated remaining value / long-term label, added date, agent version, and click-to-copy Node ID / IP;
-  - Flattened Bento Load & Ping charts with subtle gradient fills, an added Load Average chart, and fixed Y-axis scaling for nodes with >100 processes.
-- **GPU-Composited Motion System**: Smooth compositor-only transforms across progress meters, card interactions, view switches, collapsible sections, and the bottom-left visitor info widget, fully honoring `prefers-reduced-motion`.
-- **Modern Stack & Lean Archive**: Powered by Next.js 16.5 + React 19.2 + Tailwind CSS v4.3 + TypeScript 5.9 with original artwork and a lean **~4.8 MB** theme archive.
+> [!IMPORTANT]
+> This repository delivers the frontend theme layer only and does not include the Komari backend or agent. Deploy [Komari](https://github.com/komari-monitor/komari) first (`≥ 1.0.7` recommended; managed theme settings require `≥ 1.0.5`).
 
-> 💡 **Notice**: This repository delivers the frontend theme layer only (no backend server or agent). Upload `komari-aperture-theme.zip` from Releases directly in Komari Admin.
+<a id="features"></a>
 
----
+## 🧭 Features
 
-## 🧩 Featured Modules
+| Module | Description |
+| --- | --- |
+| 3D Interactive Globe | Displays global node locations and online status with drag exploration, hover-to-pause, auto-rotate toggle, and side callouts |
+| Cluster Overview | Aggregates online ratio, average CPU/RAM, live network speed, and traffic quota with numerator and percentage aligned to per-node metering rules |
+| Alerts & Clock | Surfaces offline, high-load, and expiring-within-7-days warnings alongside local time, UTC, and ISO week |
+| Three-Density Node Views | Large cards, compact cards, list view, and responsive `auto` mode with instant filtering by group, region, name, OS, tags, or IP |
+| Traffic & Billing | Shows traffic quota progress, metering mode (bidirectional, max direction, etc.), cumulative uplink/downlink breakdown, FX conversion, and remaining lease value |
+| Node Detail Analytics | Live heartbeat latency & packet-loss cards, 6-tile realtime Hero metrics, historical load & Ping charts with peak smoothing, and a sticky specs/billing rail |
+| Visitor Status Widget | Collapsible bottom-left widget showing client form factor (including tablet desktop mode), browser, and one-click-copy public IP; toggleable in admin |
 
-| Module | Purpose | Highlights |
-| :--- | :--- | :--- |
-| 🌐 **3D Interactive Globe** | Global node distribution and health pins | Drag to explore, hover to pause, toggleable auto-rotate, and side leader callouts |
-| 📊 **Cluster Overview** | Online ratio, avg CPU/RAM, live network speed, and traffic bar | Paired 2×2 metrics on left + tall vertical dual-tone traffic bar on right |
-| ⚠️ **Node Alerts & System Clock** | Offline, high-load, and expiring-soon alerts + ISO week / UTC clock | Clean healthy state when clear; urgent warnings surface immediately |
-| 🗂️ **3-Density Node Array** | Large cards, compact cards, list view, and responsive auto mode | Instant search by group, region, name, OS, tags, or IP |
-| 📈 **Node Detail Telemetry** | Live latency summary, load curves, and multi-target Ping charts | Peak smoothing, toggleable series, and multi-window history |
-| 💱 **Remaining Value Calculator** | Live FX conversion, monthly cost, and remaining lease value | Automatically synced with guest visibility controls |
-| 📡 **Visitor Status Widget** | Client form factor (including tablet PC-mode detection), browser, and public IP | Smooth bottom-left morph animation, one-click IP copy, toggleable from admin |
+<a id="interface"></a>
 
----
+## 🎨 Interface and devices
 
-## ⚙️ Komari Admin Theme Settings (4 Sections · 20 Options)
+Desktops render a 12-column asymmetric Bento dashboard defaulting to Large cards. Tablets automatically reorder overview widgets and default to Compact cards (including landscape tablets and desktop-mode UAs). Phones prioritize key metrics with collapsible 3D globe and spec panels, defaulting to a compact three-row List view with bottom safe-area clearance and touch-friendly controls.
 
-Configure site-wide defaults in Komari Admin → **Settings** → **Theme Settings** ([komari-theme.json](komari-theme.json)). Visitors can personalize locally via the top-right popover, and logged-in admins can preview freely or publish via **Save current as site default**:
+The interface follows the system light/dark appearance by default and offers `System / Light / Dark` switching with a circular View Transition reveal. Dark mode pairs charcoal glass (`#111113` / `#1C1C22`) with teal accents (`#27F4D2` / `#00A19B`) and 1px top rim highlights; light mode uses a spatial gray canvas (`#F5F5F7`) with translucent white cards. Core controls—buttons, segmented tabs, search inputs, menus, and dialogs—use WebGL2 Liquid Glass refraction with automatic CSS fallback, while all motion respects `prefers-reduced-motion`.
+
+<a id="install"></a>
+
+## 🚀 Installation
+
+1. Download the latest `komari-aperture-theme.zip` from [Releases](https://github.com/JettHayes/komari-aperture/releases/latest).
+2. Open Komari Admin → **Settings** → **Theme Management**.
+3. Upload `komari-aperture-theme.zip` and activate **镜界 · Aperture**.
+4. Refresh the dashboard (a hard refresh is recommended after upgrading).
+
+> [!WARNING]
+> Do not upload GitHub's auto-generated `Source code (zip)`. It lacks the static `dist/` export required by Komari.
+
+<a id="settings"></a>
+
+## ⚙️ Theme settings
+
+Admins can configure site-wide defaults in Komari Admin → **Settings** → **Theme Management** (schema in [komari-theme.json](komari-theme.json)). Visitor changes in the top-right popover stay local to their browser, while logged-in admins can preview changes and click **Save current as site default**.
 
 | Section | Options |
-| :--- | :--- |
-| **General** | Custom Brand Name (falls back to Komari site name, then `镜界 · Aperture`) · Default Appearance (`system` by default, or `dark` / `light`) · Default Language (`auto` browser detection / `zh-CN` / `zh-TW` / `en`) · Default Node View (`auto` by default: Large on desktop, Compact on tablet, List on mobile) · Offline Server Position · Show Total RAM & Disk on Large Cards |
-| **Backdrop & Wallpaper** | Custom Wallpaper URL (graceful fallback to built-in Aperture optical backdrop) · Wallpaper Visibility (`off` / `subtle` / `balanced` / `vivid`) |
-| **Overview & Widgets** | Cluster Overview · 3D Global Map · Auto-rotate 3D Globe by Default · System Time · Alerts · Network Speed · Region Overview · Visitor Info Widget (zero external IP requests when off) · Live Latency Card on Details Page |
-| **Guest Display** | Show Prices to Guests · Show Expiration to Guests · Show Node IP to Guests (always visible to logged-in admins) |
+| --- | --- |
+| General | Custom Brand Name · Default Appearance (`system` by default, or `dark` / `light`) · Default Language (`auto` / `zh-CN` / `zh-TW` / `en`) · Default Node View (`auto` by default, or Large / Compact / List) · Offline Server Position · Show Total RAM & Disk on Large Cards |
+| Backdrop & Wallpaper | Custom Wallpaper URL (falls back to built-in optical backdrop on error) · Wallpaper Visibility (`off` / `subtle` / `balanced` / `vivid`) |
+| Overview & Widgets | Cluster Overview · 3D Global Map · Auto-rotate 3D Globe by Default · System Time · Alerts · Network Speed · Region Overview · Visitor Info Widget (zero external IP requests when off) · Live Latency Card on Details Page |
+| Guest Display | Show Prices to Guests · Show Expiration to Guests · Show Node IP to Guests (hidden from guests only; always visible to logged-in admins) |
 
----
+<a id="license"></a>
 
-## 🚀 Installation & Deployment
+## 📄 License
 
-1. Download the latest `komari-aperture-theme.zip` from the [Releases page](https://github.com/JettHayes/komari-aperture/releases/latest).
-2. Open Komari Admin → **Settings** → **Themes**.
-3. Upload the `.zip` archive and activate **镜界 · Aperture**.
-4. Refresh your dashboard.
+镜界 · Aperture © 2026 [JettHayes](https://github.com/JettHayes). Licensed under **[CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International)](LICENSE)**: non-commercial use, modification, and sharing are permitted with attribution, and publicly shared adaptations must use the same or a compatible license. Unauthorized commercial use or resale is prohibited.
 
-> ⚠️ **Note**: Do not upload GitHub's auto-generated *Source code (zip)*, which lacks the compiled `dist/` static export required by Komari.
-
----
-
-## 🛠️ Technology Stack
-
-- **Framework**: Next.js 16.5 (App Router, Static HTML Export)
-- **Runtime & Language**: React 19.2 · TypeScript 5.9
-- **Styling & Liquid Glass**: Tailwind CSS v4.3 · WebGL2 Liquid Glass · Motion 12
-- **UI & Charts**: Radix UI · shadcn/ui · Recharts · D3-Geo · TopoJSON
-- **Transport**: JSON-RPC 2.0 (WebSocket with automatic HTTP fallback)
-
----
-
-## 📜 License
-
-This project is licensed under **[CC BY-NC-SA 4.0 (Attribution-NonCommercial-ShareAlike 4.0 International)](LICENSE)**:
-
-- ✅ **Allowed**: Reading source code, non-commercial use, modification, and sharing with attribution (adapted material shared publicly must use the same or a compatible license).
-- ❌ **Prohibited**: Unauthorized commercial use, selling packages, or embedding into paid commercial products.
-
-> Copyright © 2026 **Jett Hayes** ([GitHub @JettHayes](https://github.com/JettHayes/komari-aperture))
+<p align="center"><a href="#top">↑ Back to top</a></p>
