@@ -30,9 +30,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <NextThemesProvider
       attribute="class"
-      defaultTheme="dark"
+      defaultTheme="system"
       storageKey="komari-next-theme"
-      enableSystem={false}
+      enableSystem
       disableTransitionOnChange
     >
       <ClientBootSync />

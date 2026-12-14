@@ -5,7 +5,7 @@ import type { NodeBasicInfo } from "@/contexts/NodeListContext";
 import type { LiveData } from "@/types/LiveData";
 import { formatBytes } from "@/utils/unitHelper";
 import { getTrafficUsed, hasTrafficLimit } from "@/utils/trafficQuota";
-import { expiryTone, formatUptime, pct, usageTone } from "@/lib/statusTone";
+import { expiryTone, formatUptime, pct, toneClass, usageTone } from "@/lib/statusTone";
 import {
   Activity,
   AlertTriangle,
@@ -56,6 +56,10 @@ export function FleetKpiBar({
 
     for (const node of nodes) {
       const rec = liveData.data[node.uuid];
+      if (rec) {
+        totalUp += Math.max(0, rec.network.totalUp || 0);
+        totalDown += Math.max(0, rec.network.totalDown || 0);
+      }
       if (hasTrafficLimit(node.traffic_limit)) {
         quotaLimit += node.traffic_limit;
         if (rec) {
@@ -72,8 +76,6 @@ export function FleetKpiBar({
       ram += pct(rec.ram.used, node.mem_total);
       up += rec.network.up;
       down += rec.network.down;
-      totalUp += rec.network.totalUp;
-      totalDown += rec.network.totalDown;
     }
 
     const total = nodes.length;
@@ -81,7 +83,7 @@ export function FleetKpiBar({
     const healthPct = total > 0 ? Math.round((online / total) * 100) : 0;
     const totalTraffic = totalUp + totalDown;
     const upRatio = totalTraffic > 0 ? Math.max(0.08, Math.min(0.92, totalUp / totalTraffic)) : 0.5;
-    const quotaPct = quotaLimit > 0 ? Math.min(100, (quotaUsed / quotaLimit) * 100) : null;
+    const quotaPct = quotaLimit > 0 ? (quotaUsed / quotaLimit) * 100 : null;
 
     return {
       online,
@@ -216,13 +218,31 @@ export function FleetKpiBar({
         </div>
 
         {/* Right vertical Traffic Quota tall Bento card */}
-        <div className="rounded-2xl bg-[var(--amg-subtle-surface)] px-3 py-2.5 min-w-0 flex items-stretch justify-between gap-2.5">
+        <div
+          className="rounded-2xl bg-[var(--amg-subtle-surface)] px-3 py-2.5 min-w-0 flex items-stretch justify-between gap-2.5"
+          title={
+            stats.quotaLimit > 0
+              ? `${formatBytes(stats.quotaUsed)} / ${formatBytes(stats.quotaLimit)} · ↑ ${formatBytes(stats.totalUp)} · ↓ ${formatBytes(stats.totalDown)}`
+              : `↑ ${formatBytes(stats.totalUp)} · ↓ ${formatBytes(stats.totalDown)}`
+          }
+        >
           <div className="flex flex-1 flex-col justify-between gap-2 min-w-0">
             <div>
               <div className="flex items-center justify-between gap-1">
-                <span className="rc-label truncate">{t("raceControl.traffic")}</span>
+                <span className="rc-label truncate">
+                  {stats.quotaLimit > 0
+                    ? t("raceControl.traffic")
+                    : t("nodeCard.totalTraffic", { defaultValue: t("raceControl.traffic") })}
+                </span>
                 {stats.quotaPct !== null ? (
-                  <span className="rc-mono text-[10px] font-semibold text-[var(--amg-petronas)] dark:text-[var(--amg-teal)] shrink-0">
+                  <span
+                    className={cn(
+                      "rc-mono text-[10px] font-semibold shrink-0",
+                      usageTone(stats.quotaPct) === "ok"
+                        ? "text-[var(--amg-petronas)] dark:text-[var(--amg-teal)]"
+                        : toneClass(usageTone(stats.quotaPct))
+                    )}
+                  >
                     {stats.quotaPct < 1 && stats.quotaPct > 0
                       ? "<1%"
                       : `${Math.round(stats.quotaPct)}%`}
@@ -230,7 +250,7 @@ export function FleetKpiBar({
                 ) : null}
               </div>
               <div className="mt-1 rc-mono text-base sm:text-[17px] font-bold tracking-tight text-foreground truncate">
-                {formatBytes(stats.totalTraffic)}
+                {formatBytes(stats.quotaLimit > 0 ? stats.quotaUsed : stats.totalTraffic)}
               </div>
               {stats.quotaLimit > 0 ? (
                 <div className="mt-0.5 rc-mono text-[10px] text-muted-foreground truncate">
@@ -550,12 +570,12 @@ export function SpeedTrend({ liveData }: { liveData: LiveData }) {
 
   return (
     <div className="rc-panel p-4 h-full flex flex-col gap-3 min-h-0">
-      <div className="flex items-start justify-between gap-2 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 shrink-0">
         <span className="inline-flex items-center gap-1.5 rc-label">
           <Activity className="size-3.5 text-[var(--amg-teal)]" />
           {t("raceControl.networkPace")}
         </span>
-        <div className="flex items-center gap-3 text-right rc-mono text-[11px]">
+        <div className="flex items-center gap-2.5 text-right rc-mono text-[11px]">
           <span className="inline-flex items-center gap-1 font-semibold text-foreground">
             <span className="size-1.5 rounded-full bg-[var(--amg-teal)]" />
             ↑ {formatSpeed(latest.up)}

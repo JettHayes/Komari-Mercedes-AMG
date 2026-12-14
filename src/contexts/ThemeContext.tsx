@@ -137,8 +137,8 @@ export const DEFAULT_GUEST_DISPLAY_SETTINGS: GuestDisplaySettings = {
   showNodeIp: false,
 };
 
-export const DEFAULT_NODE_VIEW_MODE: NodeViewMode = "large";
-export const DEFAULT_APPEARANCE: AppearancePreference = "dark";
+export const DEFAULT_NODE_VIEW_MODE: NodeViewMode = "auto";
+export const DEFAULT_APPEARANCE: AppearancePreference = "system";
 
 type AdminState = "loading" | "yes" | "no";
 
@@ -359,7 +359,7 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
     AppearancePreference | undefined
   >();
   const [localLanguageOverride, setLocalLanguageOverride] = useState<string | undefined>();
-  const [systemAppearance, setSystemAppearance] = useState<Appearance>("dark");
+  const [systemAppearance, setSystemAppearance] = useState<Appearance>("light");
   const [isThemeLoaded, setIsThemeLoaded] = useState(false);
   const [adminState, setAdminState] = useState<AdminState>("loading");
   const managedRef = useRef(managedThemeSettings);
@@ -605,8 +605,8 @@ export const ThemeProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     if (!appearanceKnown) return;
-    setNextTheme(appearance);
-  }, [appearance, appearanceKnown, setNextTheme]);
+    setNextTheme(appearancePreference);
+  }, [appearanceKnown, appearancePreference, setNextTheme]);
 
   useEffect(() => {
     if (!isThemeLoaded && !localLanguageOverride) return;

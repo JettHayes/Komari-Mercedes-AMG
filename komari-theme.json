@@ -2,7 +2,7 @@
     "name": "镜界 · Aperture",
     "short": "aperture",
     "description": "镜界 · Aperture — 液态玻璃与深浅双空间风格的 Komari 节点监控主题 / Aperture — Liquid Glass & Spatial Dual-Theme for Komari Monitor",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "author": "Jett Hayes",
     "url": "https://github.com/JettHayes/komari-aperture",
     "preview": "dist/assets/theme-preview.png",
@@ -46,12 +46,12 @@
                     "zh-TW": "預設外觀",
                     "en": "Default Appearance"
                 },
-                "options": "dark,light,system",
-                "default": "dark",
+                "options": "system,dark,light",
+                "default": "system",
                 "help": {
-                    "zh-CN": "dark：深色毛玻璃；light：浅色画廊；system：自动跟随访客系统深浅色",
-                    "zh-TW": "dark：深色毛玻璃；light：淺色畫廊；system：自動跟隨訪客系統深淺色",
-                    "en": "dark: dark glass; light: spatial light gallery; system: follow visitor OS preference"
+                    "zh-CN": "system：自动跟随访客系统深浅色（默认）；dark：深色毛玻璃；light：浅色画廊",
+                    "zh-TW": "system：自動跟隨訪客系統深淺色（預設）；dark：深色毛玻璃；light：淺色畫廊",
+                    "en": "system: follow visitor OS preference (default); dark: dark glass; light: spatial light gallery"
                 }
             },
             {
@@ -78,12 +78,12 @@
                     "zh-TW": "預設節點檢視",
                     "en": "Default Node View"
                 },
-                "options": "large,grid,table,auto",
-                "default": "large",
+                "options": "auto,large,grid,table",
+                "default": "auto",
                 "help": {
-                    "zh-CN": "large：大卡片；grid：小卡片；table：列表；auto：手机端小卡片、桌面端列表",
-                    "zh-TW": "large：大卡片；grid：小卡片；table：列表；auto：手機端小卡片、桌面端列表",
-                    "en": "large: detailed cards; grid: compact cards; table: list; auto: grid on mobile, table on desktop"
+                    "zh-CN": "auto：桌面大卡片、平板小卡片、手机列表（默认）；其余选项固定视图模式",
+                    "zh-TW": "auto：桌面大卡片、平板小卡片、手機列表（預設）；其餘選項固定檢視模式",
+                    "en": "auto: large cards on desktop, compact cards on tablet, list on mobile (default); others lock a fixed view"
                 }
             },
             {

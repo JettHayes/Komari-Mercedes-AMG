@@ -28,9 +28,9 @@
   - **Light Mode**: Apple Spatial Gallery canvas (`#F5F5F7`) with translucent white frosted Bento cards and diffused shadows — supporting `dark / light / system` OS preference and circular View Transition reveals.
 - **WebGL2 Liquid Glass Controls**: Features liquid-glass buttons, segmented tabs, search inputs, dropdowns, popovers, dialogs, switches, and toasts refracting over a real-DOM optical caustic backdrop.
 - **Native Desktop / Tablet / Mobile Architecture**:
-  - Desktop 12-column asymmetric Bento deck (3D globe + paired 2×2 Cluster Overview with a tall vertical traffic bar + 2×2 status widgets);
-  - Tablet portrait reflow (top KPI → centered globe → 2×2 widgets);
-  - Mobile-first KPI & horizontal snap widget strip with smooth collapsible globe/spec disclosures and touch-aware ergonomics (including tablets running browser Desktop/PC mode).
+  - Desktop 12-column asymmetric Bento deck (3D globe + paired 2×2 Cluster Overview with a tall vertical traffic bar + 2×2 status widgets), defaulting to Large cards;
+  - Tablet portrait reflow (top KPI → centered globe → 2×2 widgets), defaulting to Compact cards (including landscape tablets and browser PC/Desktop mode);
+  - Mobile-first KPI & horizontal snap widget strip defaulting to compact List view, with smooth collapsible globe/spec disclosures and touch-aware ergonomics.
 - **Upgraded Node Detail Analytics**:
   - Surfaces real-time carrier latency & packet-loss summary cards straight from Komari's live heartbeat (one click jumps to Ping history);
   - 6-tile realtime Hero Bento (CPU & temp, RAM, Disk, 1m/5m/15m Load Average, live network speed, TCP/UDP connections, processes & Swap);
@@ -63,7 +63,7 @@ Configure site-wide defaults in Komari Admin → **Settings** → **Theme Settin
 
 | Section | Options |
 | :--- | :--- |
-| **General** | Custom Brand Name (falls back to Komari site name, then `镜界 · Aperture`) · Default Appearance (`dark` / `light` / `system`) · Default Language (`auto` browser detection / `zh-CN` / `zh-TW` / `en`) · Default Node View · Offline Server Position · Show Total RAM & Disk on Large Cards |
+| **General** | Custom Brand Name (falls back to Komari site name, then `镜界 · Aperture`) · Default Appearance (`system` by default, or `dark` / `light`) · Default Language (`auto` browser detection / `zh-CN` / `zh-TW` / `en`) · Default Node View (`auto` by default: Large on desktop, Compact on tablet, List on mobile) · Offline Server Position · Show Total RAM & Disk on Large Cards |
 | **Backdrop & Wallpaper** | Custom Wallpaper URL (graceful fallback to built-in Aperture optical backdrop) · Wallpaper Visibility (`off` / `subtle` / `balanced` / `vivid`) |
 | **Overview & Widgets** | Cluster Overview · 3D Global Map · Auto-rotate 3D Globe by Default · System Time · Alerts · Network Speed · Region Overview · Visitor Info Widget (zero external IP requests when off) · Live Latency Card on Details Page |
 | **Guest Display** | Show Prices to Guests · Show Expiration to Guests · Show Node IP to Guests (always visible to logged-in admins) |

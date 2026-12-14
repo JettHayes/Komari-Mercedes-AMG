@@ -16,8 +16,13 @@ import { GlassTabs } from "@/components/liquid-glass/glass-tabs";
 import { GlassButton } from "@/components/liquid-glass/glass-button";
 import { useTranslation } from "react-i18next";
 import { useLocalStorage } from "@/hooks/useLocalStorage";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useViewportTier } from "@/hooks/use-mobile";
 import { getRegionDisplayName } from "@/utils/regionHelper";
+import {
+  getTrafficQuotaPercent,
+  getTrafficUsed,
+  hasTrafficLimit,
+} from "@/utils/trafficQuota";
 import { NodeBillingMeta } from "@/components/race/NodeBillingMeta";
 import { TrafficQuota } from "@/components/race/TrafficQuota";
 import { cn } from "@/lib/utils";
@@ -41,6 +46,7 @@ function TimingTower({
   liveData: LiveData;
 }) {
   const { t, i18n } = useTranslation();
+  const { guestDisplay } = useTheme();
   const onlineSet = new Set(liveData.online);
   const regionLang = i18n.language?.toLowerCase().startsWith("zh") ? "zh" : "en";
 
@@ -70,6 +76,21 @@ function TimingTower({
           : node.region
             ? getRegionDisplayName(node.region, regionLang)
             : t("raceControl.unknown");
+        const quotaPct = hasTrafficLimit(node.traffic_limit)
+          ? getTrafficQuotaPercent(
+              rec
+                ? getTrafficUsed(
+                    rec.network.totalUp,
+                    rec.network.totalDown,
+                    node.traffic_limit_type
+                  )
+                : 0,
+              node.traffic_limit
+            )
+          : null;
+        const hasBillingInline =
+          (guestDisplay.showPrice && Number.isFinite(node.price) && node.price !== 0) ||
+          (guestDisplay.showExpiredAt && Boolean(node.expired_at?.trim()));
 
         return (
           <SpaLink
@@ -107,45 +128,87 @@ function TimingTower({
               </div>
             </div>
 
-            {/* Tablet & Mobile compact dual-row index (< 1024px) — ZERO dropped columns */}
+            {/* Tablet & Mobile compact card-row (< 1024px) */}
             <div
-              className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors active:bg-[var(--amg-focus-row)] lg:hidden"
+              className="flex flex-col gap-2 px-3.5 py-3 sm:px-4 sm:py-3.5 transition-colors active:bg-[var(--amg-focus-row)] lg:hidden"
               style={{ opacity: online ? 1 : 0.68 }}
             >
               <div className="flex items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="rc-mono text-[11px] font-semibold text-muted-foreground w-5 shrink-0">
+                  <span className="rc-mono text-[11px] font-semibold text-muted-foreground w-4 sm:w-5 shrink-0">
                     {String(index + 1).padStart(2, "0")}
                   </span>
                   <span className="rc-live-dot" data-offline={!online || undefined} />
                   <Flag flag={node.region} />
                   <div className="min-w-0">
-                    <div className="font-semibold truncate text-sm text-foreground">{node.name}</div>
-                    <div className="text-[11px] text-muted-foreground truncate">{place}</div>
+                    <div className="font-semibold truncate text-[13.5px] sm:text-sm text-foreground leading-snug">
+                      {node.name}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground truncate leading-tight">
+                      {place}
+                    </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1.5 shrink-0 rc-mono text-[11px]">
-                  <span className={cn("rounded-full bg-[var(--amg-subtle-surface)] px-2 py-0.5 font-semibold", toneClass(usageTone(cpu)))}>
+                <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 rc-mono text-[11px]">
+                  <span
+                    className={cn(
+                      "rounded-full bg-[var(--amg-subtle-surface)] px-2 py-0.5 font-semibold",
+                      toneClass(usageTone(cpu))
+                    )}
+                  >
                     C {Math.round(cpu)}%
                   </span>
-                  <span className={cn("rounded-full bg-[var(--amg-subtle-surface)] px-2 py-0.5 font-semibold", toneClass(usageTone(ram)))}>
+                  <span
+                    className={cn(
+                      "rounded-full bg-[var(--amg-subtle-surface)] px-2 py-0.5 font-semibold",
+                      toneClass(usageTone(ram))
+                    )}
+                  >
                     M {Math.round(ram)}%
                   </span>
-                  <span className={cn("hidden sm:inline rounded-full bg-[var(--amg-subtle-surface)] px-2 py-0.5 font-semibold", toneClass(usageTone(disk)))}>
+                  <span
+                    className={cn(
+                      "hidden sm:inline rounded-full bg-[var(--amg-subtle-surface)] px-2 py-0.5 font-semibold",
+                      toneClass(usageTone(disk))
+                    )}
+                  >
                     D {Math.round(disk)}%
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 pl-7 rc-mono text-[11px] text-muted-foreground">
-                <span className="text-foreground">
-                  ↑ {formatSpeed(rec?.network.up ?? 0)} · ↓ {formatSpeed(rec?.network.down ?? 0)}
+              <div className="flex items-center justify-between gap-3 pl-6 sm:pl-7 rc-mono text-[11px] text-muted-foreground">
+                <span className="text-foreground/90 truncate min-w-0">
+                  ↑ {formatSpeed(rec?.network.up ?? 0)}
+                  <span className="mx-1.5 opacity-35">·</span>
+                  ↓ {formatSpeed(rec?.network.down ?? 0)}
                 </span>
-                <div className="flex items-center gap-3">
-                  <NodeBillingMeta node={node} layout="cells" />
-                  <span>{formatUptime(rec?.uptime ?? 0)}</span>
+                <span className="shrink-0">{formatUptime(rec?.uptime ?? 0)}</span>
+              </div>
+
+              <div
+                className={cn(
+                  "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pl-6 sm:pl-7 rc-mono text-[11px] text-muted-foreground",
+                  quotaPct === null && !hasBillingInline && "sm:hidden"
+                )}
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="sm:hidden shrink-0">
+                    {t("raceControl.disk")} {Math.round(disk)}%
+                  </span>
+                  {quotaPct !== null ? (
+                    <span
+                      className={cn(
+                        "rounded-full bg-[var(--amg-subtle-surface)] px-1.5 py-0.5 text-[10px] font-medium shrink-0",
+                        toneClass(usageTone(quotaPct))
+                      )}
+                    >
+                      {t("raceControl.traffic")} {Math.round(quotaPct)}%
+                    </span>
+                  ) : null}
                 </div>
+                <NodeBillingMeta node={node} layout="inline" />
               </div>
             </div>
           </SpaLink>
@@ -208,10 +271,10 @@ function TelemetryCards({
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-1.5 rc-mono text-[11px] text-muted-foreground">
-                <span className="text-foreground">↑ {formatSpeed(rec?.network.up ?? 0)}</span>
-                <span>↓ {formatSpeed(rec?.network.down ?? 0)}</span>
-                <span>{formatUptime(rec?.uptime ?? 0)}</span>
+              <div className="flex items-center justify-between gap-1.5 rounded-xl bg-[var(--amg-subtle-surface)] px-2.5 py-1.5 rc-mono text-[11px] text-muted-foreground">
+                <span className="text-foreground truncate min-w-0">↑ {formatSpeed(rec?.network.up ?? 0)}</span>
+                <span className="truncate min-w-0">↓ {formatSpeed(rec?.network.down ?? 0)}</span>
+                <span className="shrink-0">{formatUptime(rec?.uptime ?? 0)}</span>
               </div>
               <NodeBillingMeta node={node} layout="row" />
             </div>
@@ -425,15 +488,19 @@ export default function NodeFleet({
 }) {
   const { t, i18n } = useTranslation();
   const { nodeViewMode, setNodeViewMode, managedThemeSettings } = useTheme();
-  const isMobile = useIsMobile();
+  const viewportTier = useViewportTier();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedGroup, setSelectedGroup] = useLocalStorage<string>("nodeSelectedGroup", "all");
   const regionLang = i18n.language?.toLowerCase().startsWith("zh") ? "zh" : "en";
 
   const resolvedMode: Exclude<NodeViewMode, "auto"> = useMemo(() => {
-    if (nodeViewMode === "auto") return isMobile ? "grid" : "table";
+    if (nodeViewMode === "auto") {
+      if (viewportTier === "mobile") return "table";
+      if (viewportTier === "tablet") return "grid";
+      return "large";
+    }
     return nodeViewMode;
-  }, [isMobile, nodeViewMode]);
+  }, [nodeViewMode, viewportTier]);
 
   const groups = useMemo(() => {
     const set = new Set<string>();

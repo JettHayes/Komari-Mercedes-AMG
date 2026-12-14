@@ -1,3 +1,4 @@
+@layer components {
 .race-globe {
   position: relative;
   display: flex;
@@ -455,6 +456,19 @@
   text-align: center;
 }
 
+@media (max-width: 640px) {
+  .race-globe {
+    padding: 0.9rem 0.95rem 1rem;
+  }
+  .race-globe__stage {
+    gap: 1rem;
+  }
+  .race-globe__orbit {
+    width: min(100%, 15.5rem);
+  }
+}
+}
+
 @keyframes race-globe-orbit-spin {
   to { transform: rotate(360deg); }
 }
@@ -485,18 +499,6 @@
 @keyframes race-globe-meter-fill {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
-}
-
-@media (max-width: 640px) {
-  .race-globe {
-    padding: 0.9rem 0.95rem 1rem;
-  }
-  .race-globe__stage {
-    gap: 1rem;
-  }
-  .race-globe__orbit {
-    width: min(100%, 15.5rem);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

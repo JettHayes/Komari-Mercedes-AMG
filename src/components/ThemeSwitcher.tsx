@@ -66,9 +66,9 @@ const APPEARANCE_ITEMS: {
   icon: typeof Sun;
   labelKey: string;
 }[] = [
-  { value: "dark", icon: Moon, labelKey: "theme.dark" },
-  { value: "light", icon: Sun, labelKey: "theme.light" },
   { value: "system", icon: Monitor, labelKey: "theme.system" },
+  { value: "light", icon: Sun, labelKey: "theme.light" },
+  { value: "dark", icon: Moon, labelKey: "theme.dark" },
 ];
 
 const ThemeSwitcher = () => {
@@ -208,10 +208,10 @@ const ThemeSwitcher = () => {
             <div className="grid grid-cols-4 gap-1.5">
               {(
                 [
+                  { value: "auto", icon: Sparkles, labelKey: "raceControl.viewAuto" },
                   { value: "large", icon: LayoutPanelLeft, labelKey: "raceControl.viewLarge" },
                   { value: "grid", icon: LayoutGrid, labelKey: "raceControl.viewCompact" },
                   { value: "table", icon: List, labelKey: "raceControl.viewList" },
-                  { value: "auto", icon: Sparkles, labelKey: "raceControl.viewAuto" },
                 ] as const
               ).map((item) => {
                 const selected = nodeViewMode === item.value;

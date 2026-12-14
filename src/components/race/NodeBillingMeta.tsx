@@ -67,27 +67,78 @@ export function NodeBillingMeta({
   bare = false,
 }: {
   node: NodeBasicInfo;
-  layout?: "row" | "stack" | "cells";
+  layout?: "row" | "stack" | "cells" | "inline";
   bare?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { guestDisplay } = useTheme();
   const locale = i18n.language || "zh-CN";
 
-  const priceText = guestDisplay.showPrice ? formatPriceText(node, t) : "\u00a0";
-  const expiryText = guestDisplay.showExpiredAt
-    ? formatExpiryText(node, locale, t)
-    : "\u00a0";
+  const rawPrice = guestDisplay.showPrice ? formatPriceText(node, t) : "";
+  const rawExpiry = guestDisplay.showExpiredAt ? formatExpiryText(node, locale, t) : "";
+  const priceText = rawPrice || "\u00a0";
+  const expiryText = rawExpiry || "\u00a0";
   const tone = guestDisplay.showExpiredAt ? expiryTone(node.expired_at) : "neutral";
+  const expiryColorClass =
+    tone === "crit"
+      ? "text-[var(--amg-crit)]"
+      : tone === "warn"
+        ? "text-[var(--amg-warn)]"
+        : "text-foreground";
+
+  if (layout === "inline") {
+    const cleanPrice = rawPrice && rawPrice !== "—" ? rawPrice : null;
+    const cleanExpiry = rawExpiry && rawExpiry !== "—" ? rawExpiry : null;
+    if (!cleanPrice && !cleanExpiry) return null;
+
+    return (
+      <span className="inline-flex items-center gap-2 min-w-0 rc-mono text-[11px]">
+        {cleanPrice ? (
+          <span className="text-foreground/85 truncate" title={cleanPrice}>
+            {cleanPrice}
+          </span>
+        ) : null}
+        {cleanPrice && cleanExpiry ? (
+          <span className="opacity-35 select-none" aria-hidden="true">
+            ·
+          </span>
+        ) : null}
+        {cleanExpiry ? (
+          <span
+            className={
+              tone === "crit"
+                ? "text-[var(--amg-crit)] font-medium shrink-0"
+                : tone === "warn"
+                  ? "text-[var(--amg-warn)] font-medium shrink-0"
+                  : "text-muted-foreground shrink-0"
+            }
+            data-tone={tone}
+            title={cleanExpiry}
+          >
+            {cleanExpiry}
+          </span>
+        ) : null}
+      </span>
+    );
+  }
 
   if (layout === "cells") {
     return (
       <>
-        <div className="rc-billing-cell rc-mono text-xs min-w-0 truncate" title={guestDisplay.showPrice ? priceText : undefined}>
+        <div
+          className="rc-billing-cell rc-mono text-xs min-w-0 truncate text-foreground/90"
+          title={guestDisplay.showPrice ? priceText : undefined}
+        >
           {priceText}
         </div>
         <div
-          className="rc-billing-cell rc-mono text-xs min-w-0 truncate"
+          className={`rc-billing-cell rc-mono text-xs min-w-0 truncate ${
+            tone === "crit"
+              ? "text-[var(--amg-crit)] font-medium"
+              : tone === "warn"
+                ? "text-[var(--amg-warn)] font-medium"
+                : "text-foreground/90"
+          }`}
           data-tone={tone}
           title={guestDisplay.showExpiredAt ? expiryText : undefined}
         >
@@ -118,7 +169,7 @@ export function NodeBillingMeta({
       <div className="rc-billing-meta__item" data-tone={tone}>
         <span className="rc-label">{t("nodeCard.expiredAt", { defaultValue: "Expires" })}</span>
         <span
-          className="rc-mono text-xs font-semibold text-foreground truncate"
+          className={`rc-mono text-xs font-semibold truncate ${expiryColorClass}`}
           title={guestDisplay.showExpiredAt ? expiryText : undefined}
         >
           {expiryText}

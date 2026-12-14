@@ -295,8 +295,11 @@
 }
 
 /* ==========================================================================
-   GLOBAL GLASS SURFACES — Raycast 1px top highlight + Apple soft diffusion
+   GLOBAL GLASS SURFACES & COMPONENT PRIMITIVES
+   Layered inside @layer components so Tailwind v4 @layer utilities
+   (hidden, lg:grid, md:grid-rows-[1fr], border-b-0, etc.) always take priority.
    ========================================================================== */
+@layer components {
 .rc-panel {
   position: relative;
   background: var(--amg-glass);
@@ -453,11 +456,6 @@
   letter-spacing: -0.02em;
 }
 
-.rc-tone-ok { color: var(--amg-ok); }
-.rc-tone-warn { color: var(--amg-warn); }
-.rc-tone-crit { color: var(--amg-crit); }
-.rc-tone-teal { color: var(--amg-teal); }
-
 .rc-meter {
   height: 5px;
   width: 100%;
@@ -516,61 +514,6 @@
 .rc-theme-toggle__icon {
   display: grid;
   animation: rc-theme-icon-in 260ms var(--ease-out-expo);
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
-}
-
-@keyframes rc-theme-icon-in {
-  from {
-    transform: rotate(-45deg) scale(0.65);
-    opacity: 0;
-  }
-  to {
-    transform: none;
-    opacity: 1;
-  }
-}
-
-@keyframes rc-pulse {
-  0% { transform: scale(1); opacity: 0.5; }
-  75% { transform: scale(2.8); opacity: 0; }
-  100% { transform: scale(2.8); opacity: 0; }
-}
-
-/* Orchestrated entrance, view-switch & collapsible disclosure motion (compositor-only) */
-@keyframes rc-enter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 10px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes rc-fade-only {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes rc-view-switch {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 6px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
 }
 
 .rc-reveal {
@@ -720,7 +663,7 @@
 }
 
 .rc-tower-head {
-  grid-template-columns: 34px minmax(170px, 1.5fr) repeat(3, minmax(76px, 0.75fr)) minmax(126px, 1fr) minmax(94px, 0.8fr) minmax(88px, 0.75fr) minmax(76px, 0.65fr);
+  grid-template-columns: 32px minmax(152px, 1.5fr) repeat(3, minmax(70px, 0.75fr)) minmax(120px, 1fr) minmax(88px, 0.8fr) minmax(84px, 0.75fr) minmax(72px, 0.65fr);
   border-bottom: 1px solid var(--amg-glass-border);
   background: var(--amg-subtle-surface);
   font-size: 0.72rem;
@@ -729,7 +672,7 @@
 }
 
 .rc-tower-row {
-  grid-template-columns: 34px minmax(170px, 1.5fr) repeat(3, minmax(76px, 0.75fr)) minmax(126px, 1fr) minmax(94px, 0.8fr) minmax(88px, 0.75fr) minmax(76px, 0.65fr);
+  grid-template-columns: 32px minmax(152px, 1.5fr) repeat(3, minmax(70px, 0.75fr)) minmax(120px, 1fr) minmax(88px, 0.8fr) minmax(84px, 0.75fr) minmax(72px, 0.65fr);
   border-bottom: 1px solid color-mix(in oklab, var(--amg-glass-border) 70%, transparent);
   cursor: pointer;
   transition: background 150ms ease;
@@ -863,6 +806,7 @@
 /* Mobile horizontal snap strip for secondary overview widgets */
 .rc-snap-row {
   display: flex;
+  align-items: stretch;
   gap: 0.75rem;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -907,17 +851,18 @@
 .rc-lights span:nth-child(4) { animation-delay: 0.36s; }
 .rc-lights span:nth-child(5) { animation-delay: 0.48s; }
 
-@keyframes rc-lights {
-  0%, 100% { background: var(--amg-track); transform: scale(0.92); }
-  45%, 55% { background: var(--amg-teal); transform: scale(1.08); }
-}
-
 /* ==========================================================================
    FOOTER
    ========================================================================== */
 .rc-footer {
   margin-top: auto;
-  padding: 1.25rem 0.75rem 1.5rem;
+  padding: 1.25rem 0.75rem calc(4.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .rc-footer {
+    padding: 1.25rem 1.25rem 1.75rem;
+  }
 }
 
 .rc-footer__card {
@@ -932,6 +877,84 @@
   box-shadow: var(--amg-panel-shadow);
 }
 
+/* shadcn card surfaces harmonize with global glass */
+[data-slot="card"]:not(.bg-transparent) {
+  background: var(--amg-glass);
+  border-color: var(--amg-glass-border);
+  border-radius: var(--radius);
+  backdrop-filter: blur(16px) saturate(1.5);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: var(--amg-panel-shadow);
+}
+}
+
+@layer utilities {
+  .rc-tone-ok { color: var(--amg-ok); }
+  .rc-tone-warn { color: var(--amg-warn); }
+  .rc-tone-crit { color: var(--amg-crit); }
+  .rc-tone-teal { color: var(--amg-teal); }
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@keyframes rc-theme-icon-in {
+  from {
+    transform: rotate(-45deg) scale(0.65);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@keyframes rc-pulse {
+  0% { transform: scale(1); opacity: 0.5; }
+  75% { transform: scale(2.8); opacity: 0; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+/* Orchestrated entrance, view-switch & collapsible disclosure motion (compositor-only) */
+@keyframes rc-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rc-fade-only {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rc-view-switch {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes rc-lights {
+  0%, 100% { background: var(--amg-track); transform: scale(0.92); }
+  45%, 55% { background: var(--amg-teal); transform: scale(1.08); }
+}
+
 /* Scrollbar */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
@@ -941,16 +964,6 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: color-mix(in oklab, var(--amg-teal) 48%, transparent);
-}
-
-/* shadcn card surfaces harmonize with global glass */
-[data-slot="card"]:not(.bg-transparent) {
-  background: var(--amg-glass);
-  border-color: var(--amg-glass-border);
-  border-radius: var(--radius);
-  backdrop-filter: blur(16px) saturate(1.5);
-  -webkit-backdrop-filter: blur(16px) saturate(1.5);
-  box-shadow: var(--amg-panel-shadow);
 }
 
 @media (prefers-reduced-motion: reduce) {

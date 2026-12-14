@@ -193,7 +193,7 @@ export default function InstancePage({ uuid }: InstancePageProps) {
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground truncate">
+                <h1 className="max-w-full text-xl sm:text-2xl font-bold tracking-tight text-foreground truncate">
                   {node?.name ?? uuid}
                 </h1>
                 <span
@@ -239,7 +239,7 @@ export default function InstancePage({ uuid }: InstancePageProps) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-stretch gap-2.5 rc-mono text-xs shrink-0">
+          <div className="grid w-full grid-cols-[auto_minmax(0,1fr)] sm:flex sm:w-auto sm:flex-wrap items-stretch gap-2.5 rc-mono text-xs shrink-0">
             <div className="rounded-2xl bg-[var(--amg-subtle-surface)] px-3.5 py-2 flex flex-col justify-center">
               <div className="text-[11px] font-sans text-muted-foreground">
                 {t("raceControl.uptime")}
@@ -249,7 +249,7 @@ export default function InstancePage({ uuid }: InstancePageProps) {
               </div>
             </div>
             {node ? (
-              <div className="rounded-2xl bg-[var(--amg-subtle-surface)] px-3.5 py-2 min-w-[168px]">
+              <div className="rounded-2xl bg-[var(--amg-subtle-surface)] px-3.5 py-2 min-w-0 sm:min-w-[168px]">
                 <NodeBillingMeta node={node} layout="row" bare />
               </div>
             ) : null}
@@ -474,7 +474,7 @@ export default function InstancePage({ uuid }: InstancePageProps) {
             </button>
 
             <div
-              className="rc-collapse md:!grid-rows-[1fr] md:!opacity-100"
+              className="rc-collapse md:grid-rows-[1fr] md:opacity-100"
               data-open={specsOpen ? "true" : undefined}
             >
               <div className="rc-collapse__inner">

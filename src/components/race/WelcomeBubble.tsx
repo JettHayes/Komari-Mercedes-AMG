@@ -252,7 +252,7 @@ export default function WelcomeBubble() {
     : { opacity: 1, transform: "translate3d(0, 0, 0)" };
 
   return (
-    <div className="fixed bottom-4 left-4 z-40 max-w-[calc(100vw-2rem)]">
+    <div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] left-4 z-40 max-w-[calc(100vw-2rem)]">
       <div className="relative">
         {/* Keep the Liquid Glass pill mounted so toggling never re-triggers a WebGL DOM snapshot */}
         <motion.div
@@ -297,7 +297,7 @@ export default function WelcomeBubble() {
               key="visitor-panel"
               data-glass-skip=""
               style={{ transformOrigin: "bottom left", willChange: "transform, opacity" }}
-              className="absolute bottom-0 left-0 w-[300px] sm:w-[324px]"
+              className="absolute bottom-0 left-0 w-[min(324px,calc(100vw-2rem))]"
               initial={
                 prefersReducedMotion
                   ? { opacity: 0 }

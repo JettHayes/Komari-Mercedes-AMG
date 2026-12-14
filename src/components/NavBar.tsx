@@ -42,7 +42,7 @@ const NavBar = () => {
             <SpaLink href="/" className="rc-brand">
               <img src={BRAND_LOGO_URL} alt={t("raceControl.logoAlt")} />
               {customBrand ? (
-                <span className="rc-brand-title max-w-[140px] sm:max-w-[240px] lg:max-w-[320px]">
+                <span className="rc-brand-title max-w-[104px] min-[400px]:max-w-[145px] sm:max-w-[240px] lg:max-w-[320px]">
                   {customBrand}
                 </span>
               ) : (
@@ -57,7 +57,7 @@ const NavBar = () => {
               )}
             </SpaLink>
 
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[var(--amg-glass-border)] bg-[var(--amg-subtle-surface)] px-2.5 py-1">
+            <div className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--amg-glass-border)] bg-[var(--amg-subtle-surface)] px-2 sm:px-2.5 py-1">
               <span
                 className="rc-live-dot"
                 data-offline={total > 0 && online === 0 ? "true" : undefined}
@@ -70,7 +70,7 @@ const NavBar = () => {
           </div>
 
           {/* Right action row: unified 40px Liquid Glass controls with >=8px gaps */}
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {/* Desktop/Tablet grouped utility glass body */}
             <div className="hidden md:flex items-center gap-2">
               <GlassButtonGroup

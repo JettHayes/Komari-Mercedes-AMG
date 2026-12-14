@@ -323,7 +323,7 @@ const PingChart = ({ uuid }: { uuid: string }) => {
   }, [tasks, hiddenLines]);
 
   return (
-    <div className="flex flex-col items-center gap-4 w-full max-w-screen">
+    <div className="flex flex-col items-center gap-4 w-full max-w-full">
       {avaliableView.length > 0 ? (
         <div className="w-full overflow-x-auto pb-1">
           <div className="w-max mx-auto">
@@ -366,7 +366,7 @@ const PingChart = ({ uuid }: { uuid: string }) => {
           <div
             className="grid gap-2.5 w-full pr-6"
             style={{
-              gridTemplateColumns: `repeat(auto-fit, minmax(220px,1fr))`,
+              gridTemplateColumns: "repeat(auto-fit, minmax(min(220px, 100%), 1fr))",
             }}
           >
             {latestValues.map((task) => (

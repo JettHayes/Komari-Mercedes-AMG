@@ -198,9 +198,11 @@ const SPHERE = { type: "Sphere" } as const;
 export default function RaceGlobe({
   nodes,
   liveData,
+  compactHeader = false,
 }: {
   nodes: NodeBasicInfo[];
   liveData: LiveData;
+  compactHeader?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const { themeConfig, isThemeLoaded } = useTheme();
@@ -620,13 +622,19 @@ export default function RaceGlobe({
 
   return (
     <div className="race-globe">
-      <div className="race-globe__meta">
-        <div>
-          <div className="rc-label">{t("raceControl.map")}</div>
-          <div className="race-globe__title">
-            {t("mapView.title", { defaultValue: "Global Distribution" })}
+      <div
+        className={
+          compactHeader ? "race-globe__meta justify-center" : "race-globe__meta"
+        }
+      >
+        {!compactHeader ? (
+          <div>
+            <div className="rc-label">{t("raceControl.map")}</div>
+            <div className="race-globe__title">
+              {t("mapView.title", { defaultValue: "Global Distribution" })}
+            </div>
           </div>
-        </div>
+        ) : null}
         <div className="race-globe__stats">
           <div className="race-globe__stat">
             <span className="race-globe__stat-label">{t("raceControl.regions")}</span>

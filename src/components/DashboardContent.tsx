@@ -198,7 +198,7 @@ export default function DashboardContent() {
               </button>
               <div className="rc-collapse" data-open={mobileGlobeOpen ? "true" : undefined}>
                 <div className="rc-collapse__inner border-t border-[var(--amg-glass-border)]">
-                  <RaceGlobe nodes={nodes} liveData={liveData} />
+                  <RaceGlobe nodes={nodes} liveData={liveData} compactHeader />
                 </div>
               </div>
             </div>
